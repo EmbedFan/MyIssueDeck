@@ -421,7 +421,7 @@ async def import_project(
     mode: str,
     target_key: str | None = None,
     revision: str | None = None,
-    conflict: str = "keep",
+    conflict: str = "newer",
     apply: bool = False,
     environ: Mapping[str, str] | None = None,
     transport: httpx.AsyncBaseTransport | None = None,

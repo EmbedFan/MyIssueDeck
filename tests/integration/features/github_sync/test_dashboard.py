@@ -238,6 +238,18 @@ async def test_listing_problems_are_shown(env):
     assert "ghp_wrong" not in page.text
 
 
+async def test_the_import_defaults_to_the_newer_policy(env):
+    await _exported(env)
+    client, *_ = env
+    page = await client.get("/dashboard/github?load=1")
+    assert re.search(r'<option value="newer" selected>', page.text)
+    assert not re.search(r'<option value="keep" selected>', page.text)
+    preview = await client.post("/dashboard/github/import/preview", data={
+        "source": "p", "revision": "", "mode": "create", "new_key": "restored", "target": ""})
+    assert preview.status_code == 200
+    assert 'name="conflict" value="newer"' in preview.text
+
+
 async def test_import_is_previewed_then_applied_and_audited(env):
     await _exported(env)
     client, _, runtime, registry, Session, _, tmp_path = env

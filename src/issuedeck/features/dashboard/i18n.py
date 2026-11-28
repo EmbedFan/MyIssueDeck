@@ -683,7 +683,7 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "snapshot.target": "Project to update (update)",
         "snapshot.target_default": "The project with the key in the snapshot",
         "snapshot.conflict": "Items that exist in both (update)",
-        "snapshot.conflict_keep": "Keep the project's version (default)",
+        "snapshot.conflict_keep": "Keep the project's version",
         "snapshot.conflict_newer": "Take the snapshot's version when it is newer",
         "snapshot.conflict_overwrite": "Always take the snapshot's version",
         "snapshot.conflict_help": (
@@ -1026,7 +1026,7 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "snapshot.target": "要更新的项目（更新）",
         "snapshot.target_default": "快照中标识对应的项目",
         "snapshot.conflict": "两边都存在的事项（更新）",
-        "snapshot.conflict_keep": "保留项目中的版本（默认）",
+        "snapshot.conflict_keep": "保留项目中的版本",
         "snapshot.conflict_newer": "快照较新时采用快照版本",
         "snapshot.conflict_overwrite": "始终采用快照版本",
         "snapshot.conflict_help": "缺少的活动记录、关联、工作会话和导入批次总会被补充。",

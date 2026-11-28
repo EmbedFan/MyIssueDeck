@@ -358,7 +358,7 @@ async def github_import_preview(
     mode: str = Form("create"),
     new_key: str = Form(""),
     target: str = Form(""),
-    conflict: str = Form("keep"),
+    conflict: str = Form("newer"),
 ):
     env = _env(request)
     if _wants_job(request):
@@ -391,7 +391,7 @@ async def github_import_apply(
     mode: str = Form("create"),
     new_key: str = Form(""),
     target: str = Form(""),
-    conflict: str = Form("keep"),
+    conflict: str = Form("newer"),
 ):
     env = _env(request)
     if _wants_job(request):

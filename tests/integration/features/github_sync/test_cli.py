@@ -62,6 +62,20 @@ def test_the_commands_are_listed_in_the_help():
         assert name in out.stdout + out.stderr
 
 
+def test_github_import_defaults_to_the_newer_policy(monkeypatch):
+    seen = {}
+
+    async def fake_import(*args):
+        seen["conflict"] = args[5]
+        return 0
+
+    monkeypatch.setattr(cli, "_cmd_github_import", fake_import)
+    assert cli.main(["github-import", "--project-key", "p", "--mode", "update"]) == 0
+    assert seen["conflict"] == "newer"
+    cli.main(["github-import", "--project-key", "p", "--mode", "update", "--conflict", "keep"])
+    assert seen["conflict"] == "keep"
+
+
 def test_github_test_reports_every_check(tmp_path, fake, capsys):
     _, config = _installation(tmp_path, "src")
     assert asyncio.run(_cmd_github_test(config)) == 0

@@ -128,6 +128,8 @@ class ImportReport:
     items_created: int = 0
     items_updated: int = 0
     items_unchanged: int = 0
+    #: items kept by the "keep" policy although the snapshot holds a newer version (BUG-0001)
+    items_newer_kept: int = 0
     events_added: int = 0
     relationships_added: int = 0
     work_sessions_added: int = 0
@@ -536,6 +538,7 @@ async def _write_rows(
 
     by_local: dict[str, Item] = dict(existing)
 
+    newer_kept: list[str] = []
     for data in snapshot.items:
         current = existing.get(data["local_id"])
         if current is None:
@@ -547,9 +550,19 @@ async def _write_rows(
             continue
         if not _snapshot_wins(conflict, data, current):
             report.items_unchanged += 1
+            if str(data["updated_at"]) > str(current.updated_at):
+                newer_kept.append(data["local_id"])
             continue
         await _overwrite_item(session, current, data, report)
         report.items_updated += 1
+    report.items_newer_kept = len(newer_kept)
+    if newer_kept:
+        shown = ", ".join(newer_kept[:5]) + (", ..." if len(newer_kept) > 5 else "")
+        report.warnings.append(
+            f"{len(newer_kept)} item(s) are newer in the snapshot than in the project and were "
+            f"kept as they are (conflict policy '{conflict}'): {shown}. "
+            "Import again with the policy 'newer' to take the snapshot's version.",
+        )
     await session.flush()
 
     pk_by_local = {local_id: item.pk for local_id, item in by_local.items()}

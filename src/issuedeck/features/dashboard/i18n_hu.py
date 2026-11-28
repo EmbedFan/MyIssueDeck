@@ -677,7 +677,7 @@ MESSAGES_HU: dict[str, str] = {
     "snapshot.target": "Frissítendő projekt (frissítés)",
     "snapshot.target_default": "A pillanatképben szereplő kulcsú projekt",
     "snapshot.conflict": "Mindkét helyen meglévő elemek (frissítés)",
-    "snapshot.conflict_keep": "A projekt változata marad (alapértelmezett)",
+    "snapshot.conflict_keep": "A projekt változata marad",
     "snapshot.conflict_newer": "A pillanatkép változata, ha újabb",
     "snapshot.conflict_overwrite": "Mindig a pillanatkép változata",
     "snapshot.conflict_help": (

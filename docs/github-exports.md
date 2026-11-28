@@ -165,10 +165,11 @@ uv run issuedeck github-import --project-key myproject --mode update --conflict 
 ```
 
 The content is read from the folder and handed to the snapshot importer, so the same rules
-apply: *create* or *update* a project, conflict policies *keep* (default), *newer* and
+apply: *create* or *update* a project, conflict policies *newer* (the default for GitHub imports), *keep* and
 *overwrite*, all or nothing, and nothing is ever deleted from an existing project. Content that
 is not a valid snapshot (missing files, unknown format, counts that do not match, unknown kinds
-or statuses) is rejected before anything is written, with the reasons. A command-line import
+or statuses) is rejected before anything is written, with the reasons. With *keep*, items that are newer in the repository are not taken; the preview and the result
+say how many were kept and list the first ones. A command-line import
 that creates a project needs a restart of a running server; the dashboard import does not.
 Every applied import is recorded in the settings audit log.
 

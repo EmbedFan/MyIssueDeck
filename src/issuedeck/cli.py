@@ -205,9 +205,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_gh_import.add_argument("--revision", help="Branch, tag or commit (default: the branch)")
     p_gh_import.add_argument(
-        "--conflict", choices=["keep", "newer", "overwrite"], default="keep",
-        help="update mode, items present in both: keep the project's (default), take the "
-        "snapshot's only when newer, or always take the snapshot's",
+        "--conflict", choices=["keep", "newer", "overwrite"], default="newer",
+        help="update mode, items present in both: take the snapshot's only when newer "
+        "(default), keep the project's, or always take the snapshot's",
     )
     p_gh_import.add_argument(
         "--dry-run", action="store_true",

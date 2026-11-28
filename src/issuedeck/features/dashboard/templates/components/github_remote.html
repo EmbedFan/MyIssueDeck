@@ -42,7 +42,7 @@
       <div>
         <label for="github-conflict" class="{{ label_cls }}">{{ t("snapshot.conflict") }}</label>
         <select id="github-conflict" name="conflict" class="{{ input_cls }}">
-          {% for policy in conflict_policies %}<option value="{{ policy }}">{{ t("snapshot.conflict_" ~ policy) }}</option>{% endfor %}
+          {% for policy in conflict_policies %}<option value="{{ policy }}"{% if policy == "newer" %} selected{% endif %}>{{ t("snapshot.conflict_" ~ policy) }}</option>{% endfor %}
         </select>
       </div>
       <div><button type="submit" class="{{ btn_primary }}">{{ t("snapshot.preview") }}</button></div>

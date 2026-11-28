@@ -7,6 +7,17 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Fixed
+
+- BUG-0001: a GitHub import into an existing project did not bring in the items that were changed on
+  another machine, because the update import defaulted to the conflict policy `keep`, which never
+  updates an item that exists in both, and the result looked like a success. The GitHub import now
+  defaults to `newer` (dashboard selector, `issuedeck github-import --conflict`, and the service),
+  and an import that keeps items although the snapshot holds a newer version of them (policy
+  `keep`, file or GitHub) now reports how many and which ones as a warning
+  (`items_newer_kept` in the report). The file snapshot import keeps `keep` as its default; the
+  selector labels no longer say "(default)". Tests cover the three policies.
+
 ### Changed
 
 - `scripts/update_test_copy.py` (TASK-0005): when Windows refuses to rename the installed folder to
