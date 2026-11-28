@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-11-28
+
 ### Changed
 
 - The start script of an installation (`installer/payload/start-server.ps1`, called by
