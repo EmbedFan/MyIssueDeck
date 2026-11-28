@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-28
+
 ### Added
 
 - The Test item type, FEAT-0015: a manual test case with a recorded result. A project defines it
