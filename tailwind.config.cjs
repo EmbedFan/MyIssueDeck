@@ -3,6 +3,8 @@ module.exports = {
   content: [
     "./src/issuedeck/features/dashboard/templates/**/*.html",
     "./src/issuedeck/features/dashboard/**/*.py",
+    // classes that the update dialog builds in JavaScript (FEAT-0014)
+    "./src/issuedeck/features/dashboard/static/js/updates.js",
   ],
   theme: {
     extend: {

@@ -730,6 +730,103 @@ MESSAGES_HU: dict[str, str] = {
     "settings.github.test": "Kapcsolat tesztelése",
     "settings.github.test_title": "Kapcsolatellenőrzés (semmi sem íródott)",
     "settings.github.open_page": "Projektek exportálása és importálása",
+    "updates.banner": "A MyIssueDeck {version} verziója elérhető.",
+    "updates.banner_notes": "Kiadási jegyzetek",
+    "updates.banner_dismiss": "Elrejtés",
+    "settings.updates.title": "Frissítések",
+    "settings.updates.help": (
+        "Új kiadást keres a GitHubon, és értesít róla. Semmi nem töltődik le és nem települ addig, "
+        "amíg te nem kéred."
+    ),
+    "settings.updates.repository": "Tárhely (tulajdonos/név)",
+    "settings.updates.auto_check": "Automatikus ellenőrzés",
+    "settings.updates.check_hours": "Ellenőrzések közötti órák",
+    "settings.updates.token_env": "Token változó (nem kötelező, privát tárhelyhez)",
+    "settings.updates.current": "Futó verzió",
+    "settings.updates.latest": "Legújabb kiadás",
+    "settings.updates.last_check": "Utolsó ellenőrzés",
+    "settings.updates.never": "még soha",
+    "settings.updates.status_up_to_date": "A legújabb verziót futtatod.",
+    "settings.updates.status_available": "A(z) {version} verzió elérhető.",
+    "settings.updates.status_not_installable": (
+        "A(z) {version} verzió létezik, de a telepítőfájljai még nem érhetők el: {problem}"
+    ),
+    "settings.updates.status_unknown": "Még nem történt ellenőrzés.",
+    "settings.updates.not_installed": (
+        "Ez nem telepített példány (fejlesztői példány, Docker vagy pip telepítés), ezért soha nem "
+        "ajánlunk fel neki frissítést."
+    ),
+    "settings.updates.error": "Az utolsó ellenőrzés sikertelen volt: {message}",
+    "settings.updates.check_now": "Ellenőrzés most",
+    "settings.updates.checking": "Ellenőrzés...",
+    "settings.updates.check_failed": "Az ellenőrzést nem sikerült elvégezni.",
+    "settings.updates.release_notes": "Kiadási jegyzetek",
+    "updates.banner_update": "Frissítés",
+    "updates.dialog.confirm_title": "Frissítés a(z) {version} verzióra?",
+    "updates.dialog.confirm_text": (
+        "A MyIssueDeck letölti és ellenőrzi az új verziót, elmenti az adataidat, leállítja a "
+        "szervert, telepíti az új verziót, majd újraindítja. A vezérlőpult egy-két percig nem "
+        "érhető el. Ha bármi sikertelen, a régi verzió visszaáll."
+    ),
+    "updates.dialog.warn_sessions": "{count} ügynök munkamenet aktív. Ezek megszakadnak.",
+    "updates.dialog.warn_editors": (
+        "Zárd be azokat a böngészőlapokat, amelyekben szerkesztő van nyitva: a nem mentett szöveg"
+        " elvész."
+    ),
+    "updates.dialog.start": "Letöltés és telepítés",
+    "updates.dialog.cancel": "Mégse",
+    "updates.dialog.close": "Bezárás",
+    "updates.dialog.downloading": "Az új verzió letöltése és ellenőrzése...",
+    "updates.dialog.installing_title": "A MyIssueDeck frissítése - kérlek várj",
+    "updates.dialog.installing_text": (
+        "A szerver frissítése és újraindítása folyamatban van. Ne zárd be ezt az oldalt: a "
+        "frissítés végén magától újratöltődik."
+    ),
+    "updates.dialog.step.starting": "Indítás",
+    "updates.dialog.step.verifying": "A letöltés ellenőrzése",
+    "updates.dialog.step.unpacking": "Kicsomagolás",
+    "updates.dialog.step.installing": "Az új verzió telepítése",
+    "updates.dialog.step.waiting_for_the_server": "Várakozás az új verzió elindulására",
+    "updates.dialog.success_title": "Frissítve a(z) {version} verzióra",
+    "updates.dialog.success_text": "Az oldal mindjárt újratöltődik.",
+    "updates.dialog.reload": "Újratöltés most",
+    "updates.dialog.failed_title": "A frissítés nem települt",
+    "updates.dialog.failed_download": (
+        "A letöltést nem sikerült befejezni vagy ellenőrizni: {message}. A régi verzió tovább fut."
+    ),
+    "updates.dialog.failed_start": "A frissítést nem sikerült elindítani: {message}",
+    "updates.dialog.failed_install": "A frissítés sikertelen volt: {message}",
+    "updates.dialog.rolled_back_title": "A frissítés sikertelen volt, a régi verzió visszaállt",
+    "updates.dialog.rolled_back_text": "A(z) {version} verzió újra fut. {message}",
+    "updates.dialog.lost_title": "A szerver nem válaszol",
+    "updates.dialog.lost_text": (
+        "A frissítés 5 percen belül nem fejeződött be. Nézd meg a telepítési mappa logs és "
+        "updates (apply.log) mappáit, és indítsd el a szervert kézzel."
+    ),
+    "updates.result.succeeded": "A MyIssueDeck frissítve lett a(z) {version} verzióra.",
+    "updates.result.rolled_back": (
+        "A frissítés a(z) {version} verzióra sikertelen volt; a régi verzió visszaállt. {message}"
+    ),
+    "updates.result.failed": "A frissítés a(z) {version} verzióra sikertelen volt. {message}",
+    "settings.updates.backups": "A frissítések előtt készült mentések",
+    "settings.updates.backup_line": "a(z) {version} verzió állapota ekkor: {at}",
+    "settings.updates.backups_help": (
+        "Minden frissítés előtt mentés készül az adatokról, a beállításokról és a szkriptekről. A"
+        " régebbi verzióra való visszatérés kézi lépés; lásd a felhasználói útmutatót "
+        "(Frissítés)."
+    ),
+    "settings.updates.update_now": "Frissítés most",
+    "settings.updates.online": "A telepítő könyvtárai",
+    "settings.updates.online_auto": "Csak akkor tölti le, ha a telepítőben nincsenek (ajánlott)",
+    "settings.updates.online_always": "Mindig letölti",
+    "settings.updates.online_never": "Soha nem tölti le",
+    "settings.updates.installer_env": "A telepítő környezete (NÉV=érték, soronként egy)",
+    "settings.updates.installer_env_help": (
+        "Például PIP_NO_BINARY=sqlalchemy, DISABLE_SQLALCHEMY_CEXT=1 és "
+        "DISABLE_SQLALCHEMY_CEXT_RUNTIME=1, ahol a Windows blokkolja az SQLAlchemy natív "
+        "kiterjesztését. Csak PIP_*, UV_*, DISABLE_SQLALCHEMY_CEXT*, proxy és tanúsítvány "
+        "változók engedélyezettek."
+    ),
     "github.title": "GitHub: projektek exportálása és importálása",
     "github.help": (
         "Tartsa a projekteket egy GitHub-tárolóban: minden export egy commit egyszerű "

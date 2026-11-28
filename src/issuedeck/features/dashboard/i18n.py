@@ -736,6 +736,104 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "settings.github.test": "Test connection",
         "settings.github.test_title": "Connection check (nothing was written)",
         "settings.github.open_page": "Export or import projects",
+        "updates.banner": "Version {version} of MyIssueDeck is available.",
+        "updates.banner_notes": "Release notes",
+        "updates.banner_dismiss": "Dismiss",
+        "settings.updates.title": "Updates",
+        "settings.updates.help": (
+            "Looks for a newer release on GitHub and tells you about it. Nothing is downloaded or "
+            "installed until you ask for it."
+        ),
+        "settings.updates.repository": "Repository (owner/name)",
+        "settings.updates.auto_check": "Check automatically",
+        "settings.updates.check_hours": "Hours between checks",
+        "settings.updates.token_env": "Token variable (optional, for a private repository)",
+        "settings.updates.current": "Running version",
+        "settings.updates.latest": "Latest release",
+        "settings.updates.last_check": "Last check",
+        "settings.updates.never": "never",
+        "settings.updates.status_up_to_date": "You are running the latest version.",
+        "settings.updates.status_available": "Version {version} is available.",
+        "settings.updates.status_not_installable": (
+            "Version {version} exists, but its installer files are not available yet: {problem}"
+        ),
+        "settings.updates.status_unknown": "No check has been made yet.",
+        "settings.updates.not_installed": (
+            "This is not an installed copy (a development instance, a Docker or a pip install), so "
+            "it is never offered an update."
+        ),
+        "settings.updates.error": "The last check failed: {message}",
+        "settings.updates.check_now": "Check now",
+        "settings.updates.checking": "Checking...",
+        "settings.updates.check_failed": "The check could not be made.",
+        "settings.updates.release_notes": "Release notes",
+        "updates.banner_update": "Update",
+        "updates.dialog.confirm_title": "Update to version {version}?",
+        "updates.dialog.confirm_text": (
+            "MyIssueDeck downloads and checks the new version, saves your data, stops the server,"
+            " installs the new version and starts it again. The dashboard is not available for a "
+            "minute or two. If anything fails, the old version is restored."
+        ),
+        "updates.dialog.warn_sessions": (
+            "{count} agent work session(s) are active. They will be interrupted."
+        ),
+        "updates.dialog.warn_editors": (
+            "Close other browser tabs that have an editor open: text that is not saved is lost."
+        ),
+        "updates.dialog.start": "Download and install",
+        "updates.dialog.cancel": "Cancel",
+        "updates.dialog.close": "Close",
+        "updates.dialog.downloading": "Downloading and checking the new version...",
+        "updates.dialog.installing_title": "Updating MyIssueDeck - please wait",
+        "updates.dialog.installing_text": (
+            "The server is being updated and restarted. Do not close this page: it reloads by "
+            "itself when the update is done."
+        ),
+        "updates.dialog.step.starting": "Starting",
+        "updates.dialog.step.verifying": "Checking the download",
+        "updates.dialog.step.unpacking": "Unpacking",
+        "updates.dialog.step.installing": "Installing the new version",
+        "updates.dialog.step.waiting_for_the_server": "Waiting for the new version to start",
+        "updates.dialog.success_title": "Updated to version {version}",
+        "updates.dialog.success_text": "The page reloads in a moment.",
+        "updates.dialog.reload": "Reload now",
+        "updates.dialog.failed_title": "The update was not installed",
+        "updates.dialog.failed_download": (
+            "The download could not be completed or checked: {message}. The old version keeps "
+            "running."
+        ),
+        "updates.dialog.failed_start": "The update could not be started: {message}",
+        "updates.dialog.failed_install": "The update failed: {message}",
+        "updates.dialog.rolled_back_title": "The update failed and the old version was restored",
+        "updates.dialog.rolled_back_text": "Version {version} is running again. {message}",
+        "updates.dialog.lost_title": "The server does not answer",
+        "updates.dialog.lost_text": (
+            "The update did not finish within 5 minutes. Look at the folders logs and updates "
+            "(apply.log) in the installation folder and start the server by hand."
+        ),
+        "updates.result.succeeded": "MyIssueDeck was updated to version {version}.",
+        "updates.result.rolled_back": (
+            "The update to version {version} failed; the old version was restored. {message}"
+        ),
+        "updates.result.failed": "The update to version {version} failed. {message}",
+        "settings.updates.backups": "Backups made before updates",
+        "settings.updates.backup_line": "version {version} as it was on {at}",
+        "settings.updates.backups_help": (
+            "Every update saves the data, the configuration and the scripts first. Going back to "
+            "an older version is a manual step; see the user guide (Updating)."
+        ),
+        "settings.updates.update_now": "Update now",
+        "settings.updates.online": "Libraries of the installer",
+        "settings.updates.online_auto": "Download only when the installer lacks them (recommended)",
+        "settings.updates.online_always": "Always download",
+        "settings.updates.online_never": "Never download",
+        "settings.updates.installer_env": "Installer environment (NAME=value, one per line)",
+        "settings.updates.installer_env_help": (
+            "For example PIP_NO_BINARY=sqlalchemy, DISABLE_SQLALCHEMY_CEXT=1 and "
+            "DISABLE_SQLALCHEMY_CEXT_RUNTIME=1 where Windows blocks the native extension of "
+            "SQLAlchemy. Only PIP_*, UV_*, DISABLE_SQLALCHEMY_CEXT*, proxy and certificate "
+            "variables are allowed."
+        ),
         "github.title": "GitHub: export and import projects",
         "github.help": (
             "Keep projects in a GitHub repository: every export is one commit of plain text files, "
@@ -1525,6 +1623,89 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "work_session.status.paused": "已暂停",
         "work_session.title": "Agent 工作会话",
         "work_session.updates_suffix": "条更新",
+        "updates.banner": "MyIssueDeck {version} 版本可用。",
+        "updates.banner_notes": "发行说明",
+        "updates.banner_dismiss": "关闭",
+        "settings.updates.title": "更新",
+        "settings.updates.help": (
+            "在 GitHub 上查找较新的发行版并通知你。在你提出要求之前，不会下载或安装任何内容。"
+        ),
+        "settings.updates.repository": "仓库（所有者/名称）",
+        "settings.updates.auto_check": "自动检查",
+        "settings.updates.check_hours": "检查间隔（小时）",
+        "settings.updates.token_env": "令牌变量（可选，用于私有仓库）",
+        "settings.updates.current": "正在运行的版本",
+        "settings.updates.latest": "最新发行版",
+        "settings.updates.last_check": "上次检查",
+        "settings.updates.never": "从未",
+        "settings.updates.status_up_to_date": "你正在运行最新版本。",
+        "settings.updates.status_available": "版本 {version} 可用。",
+        "settings.updates.status_not_installable": (
+            "版本 {version} 已存在，但它的安装文件尚不可用：{problem}"
+        ),
+        "settings.updates.status_unknown": "尚未检查过。",
+        "settings.updates.not_installed": (
+            "这不是安装版（开发实例、Docker 或 pip 安装），因此不会提供更新。"
+        ),
+        "settings.updates.error": "上次检查失败：{message}",
+        "settings.updates.check_now": "立即检查",
+        "settings.updates.checking": "正在检查...",
+        "settings.updates.check_failed": "无法完成检查。",
+        "settings.updates.release_notes": "发行说明",
+        "updates.banner_update": "更新",
+        "updates.dialog.confirm_title": "更新到 {version} 版本？",
+        "updates.dialog.confirm_text": (
+            "MyIssueDeck 会下载并检查新版本、保存你的数据、停止服务器、安装新版本并重新启动。仪表"
+            "盘会有一两分钟不可用。如果任何一步失败，将恢复旧版本。"
+        ),
+        "updates.dialog.warn_sessions": "有 {count} 个 Agent 工作会话处于活动状态，它们将被中断。",
+        "updates.dialog.warn_editors": "请关闭其他打开了编辑器的浏览器标签页：未保存的文字会丢失。",
+        "updates.dialog.start": "下载并安装",
+        "updates.dialog.cancel": "取消",
+        "updates.dialog.close": "关闭",
+        "updates.dialog.downloading": "正在下载并检查新版本...",
+        "updates.dialog.installing_title": "正在更新 MyIssueDeck - 请稍候",
+        "updates.dialog.installing_text": (
+            "服务器正在更新并重启。请不要关闭此页面：更新完成后它会自动重新加载。"
+        ),
+        "updates.dialog.step.starting": "正在开始",
+        "updates.dialog.step.verifying": "正在检查下载文件",
+        "updates.dialog.step.unpacking": "正在解压",
+        "updates.dialog.step.installing": "正在安装新版本",
+        "updates.dialog.step.waiting_for_the_server": "正在等待新版本启动",
+        "updates.dialog.success_title": "已更新到 {version} 版本",
+        "updates.dialog.success_text": "页面即将重新加载。",
+        "updates.dialog.reload": "立即重新加载",
+        "updates.dialog.failed_title": "更新未安装",
+        "updates.dialog.failed_download": "下载未能完成或未通过检查：{message}。旧版本继续运行。",
+        "updates.dialog.failed_start": "无法开始更新：{message}",
+        "updates.dialog.failed_install": "更新失败：{message}",
+        "updates.dialog.rolled_back_title": "更新失败，已恢复旧版本",
+        "updates.dialog.rolled_back_text": "{version} 版本已重新运行。{message}",
+        "updates.dialog.lost_title": "服务器没有响应",
+        "updates.dialog.lost_text": (
+            "更新在 5 分钟内没有完成。请查看安装文件夹中的 logs 和 updates（apply.log）文件夹，并"
+            "手动启动服务器。"
+        ),
+        "updates.result.succeeded": "MyIssueDeck 已更新到 {version} 版本。",
+        "updates.result.rolled_back": "更新到 {version} 版本失败，已恢复旧版本。{message}",
+        "updates.result.failed": "更新到 {version} 版本失败。{message}",
+        "settings.updates.update_now": "立即更新",
+        "settings.updates.backups": "更新前的备份",
+        "settings.updates.backup_line": "{at} 时 {version} 版本的状态",
+        "settings.updates.backups_help": (
+            "每次更新前都会先保存数据、配置和脚本。回到旧版本需要手动操作，见用户指南（更新）。"
+        ),
+        "settings.updates.online": "安装程序的库",
+        "settings.updates.online_auto": "仅在安装程序缺少时下载（推荐）",
+        "settings.updates.online_always": "始终下载",
+        "settings.updates.online_never": "从不下载",
+        "settings.updates.installer_env": "安装程序环境（NAME=value，每行一个）",
+        "settings.updates.installer_env_help": (
+            "例如在 Windows 阻止 SQLAlchemy 原生扩展的环境中使用 PIP_NO_BINARY=sqlalchemy、DISABL"
+            "E_SQLALCHEMY_CEXT=1 和 DISABLE_SQLALCHEMY_CEXT_RUNTIME=1。只允许 PIP_*、UV_*、DISABL"
+            "E_SQLALCHEMY_CEXT*、代理和证书变量。"
+        ),
     },
     "hu": MESSAGES_HU,
 }

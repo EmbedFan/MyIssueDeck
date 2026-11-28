@@ -17,6 +17,9 @@ TEMPLATES = [
     DASHBOARD / "templates" / "pages" / "settings.html",
     DASHBOARD / "templates" / "components" / "token_card.html",
     DASHBOARD / "templates" / "components" / "sidebar_settings_link.html",
+    DASHBOARD / "templates" / "components" / "update_banner.html",  # FEAT-0014
+    DASHBOARD / "templates" / "components" / "update_dialog.html",
+    DASHBOARD / "templates" / "components" / "update_notice.html",
 ]
 
 #: Class names that are set by the page's own CSS or scripts, not by Tailwind.
@@ -58,3 +61,15 @@ def test_every_class_in_the_template_exists_in_the_compiled_css(template):
 def test_the_css_check_can_fail():
     assert _selector("definitely-not-a-tailwind-class") not in CSS
     assert _selector("sm:flex-row") == r".sm\:flex-row"
+
+
+def test_the_classes_the_update_dialog_builds_in_javascript_exist_in_the_compiled_css():
+    """FEAT-0014: the dialog's buttons and progress bar get their classes from updates.js."""
+    script = (DASHBOARD / "static" / "js" / "updates.js").read_text(encoding="utf-8")
+    names: set[str] = set()
+    for quoted in re.findall(r"(?:primary|quiet): '([^']*)'|className = '([^']*)'", script):
+        for group in quoted:
+            names.update(token for token in group.split() if token)
+    assert "animate-pulse" in names and "bg-primary-600" in names  # the strings were found
+    missing = sorted(name for name in names if _selector(name) not in CSS)
+    assert missing == [], "run `npm run build:css`: " + ", ".join(missing)

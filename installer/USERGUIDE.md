@@ -68,6 +68,11 @@ Token scopes:
   as *myissuedesk*, gets the new names (the report of the update lists each one); a shortcut that
   points to an old name has to be changed. Use `install.cmd --check` to see what it would do;
   `README-INSTALL.txt` in the installer lists every option.
+- **Updating from the dashboard:** an installed copy looks for a newer release (Settings, *Updates*)
+  and shows a banner; an administrator can click **Update**, confirm, and the new version is
+  downloaded, checked (SHA-256), installed and started, with the old version restored if anything
+  fails. It never updates by itself, and the data is backed up first (`backups\`). Details in
+  `docs/installer.md` of the project.
 - Python 3.11 or newer is required.
 
 Check that the MCP module is available in the Python you plan to use:

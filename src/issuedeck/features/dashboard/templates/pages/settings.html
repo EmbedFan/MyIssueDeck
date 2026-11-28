@@ -349,6 +349,110 @@
     {% endif %}
   </section>
 
+  {# ── Updates (FEAT-0014) ───────────────────────────────────── #}
+  <section class="{{ card }}" aria-labelledby="settings-updates" data-settings-updates>
+    <h2 id="settings-updates" class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ t("settings.updates.title") }}</h2>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t("settings.updates.help") }}</p>
+    {% set up = settings.updates %}
+    {% if update_state %}
+      <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3" data-update-state>
+        <div>
+          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ t("settings.updates.current") }}</dt>
+          <dd class="font-semibold text-gray-900 dark:text-gray-100">{{ update_state.current }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ t("settings.updates.latest") }}</dt>
+          <dd class="font-semibold text-gray-900 dark:text-gray-100">{% if update_state.latest %}{{ update_state.latest.version }}{% else %}-{% endif %}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-gray-500 dark:text-gray-400">{{ t("settings.updates.last_check") }}</dt>
+          <dd class="text-gray-900 dark:text-gray-100">{% if update_state.checked_at %}{{ update_state.checked_at }}{% else %}{{ t("settings.updates.never") }}{% endif %}</dd>
+        </div>
+      </dl>
+      <p class="mt-3 text-sm {% if update_state.newer %}text-green-700 dark:text-green-300{% else %}text-gray-700 dark:text-gray-300{% endif %}" data-update-status>
+        {% if not update_state.latest %}
+          {{ t("settings.updates.status_unknown") }}
+        {% elif update_state.newer and update_state.latest.installable %}
+          {{ t("settings.updates.status_available", version=update_state.latest.version) }}
+        {% elif update_state.newer %}
+          {{ t("settings.updates.status_not_installable", version=update_state.latest.version, problem=update_state.latest.problem) }}
+        {% else %}
+          {{ t("settings.updates.status_up_to_date") }}
+        {% endif %}
+        {% if update_state.latest and update_state.latest.page_url %}
+          <a href="{{ update_state.latest.page_url }}" target="_blank" rel="noreferrer" class="underline">{{ t("settings.updates.release_notes") }}</a>
+        {% endif %}
+      </p>
+      {% if update_state.error %}
+        <p class="mt-2 text-sm text-red-700 dark:text-red-300" data-update-error>{{ t("settings.updates.error", message=update_state.error.message) }}</p>
+      {% endif %}
+      {% if not update_state.installed_copy %}
+        <p class="mt-2 text-xs text-amber-700 dark:text-amber-300" data-update-not-installed>{{ t("settings.updates.not_installed") }}</p>
+      {% endif %}
+    {% endif %}
+    {% if update_backups %}
+      <div class="mt-4 text-sm" data-update-backups>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t("settings.updates.backups") }}</h3>
+        <ul class="mt-1 space-y-0.5 text-gray-700 dark:text-gray-300">
+          {% for backup in update_backups %}
+            <li><code>backups\{{ backup.name }}</code> - {{ t("settings.updates.backup_line", version=backup.version, at=backup.at) }}</li>
+          {% endfor %}
+        </ul>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("settings.updates.backups_help") }}</p>
+      </div>
+    {% endif %}
+    <form method="post" action="/dashboard/settings/updates" class="mt-4 space-y-5">
+      <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-2" data-settings-row>
+        <div>
+          <label for="updates-repository" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ t("settings.updates.repository") }}</label>
+          <input id="updates-repository" name="repository" value="{{ up.repository }}" autocomplete="off" class="{{ input_cls }}">
+        </div>
+        <div>
+          <label for="updates-token-env" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ t("settings.updates.token_env") }}</label>
+          <input id="updates-token-env" name="token_env" value="{{ up.token_env }}" autocomplete="off" class="{{ input_cls }}">
+        </div>
+      </div>
+      <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-2" data-settings-row>
+        <div>
+          <label for="updates-check-hours" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ t("settings.updates.check_hours") }}</label>
+          <input id="updates-check-hours" name="check_hours" type="number" min="1" max="168" value="{{ up.check_hours }}" class="{{ input_cls }}">
+        </div>
+        <label class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <input type="checkbox" name="auto_check" value="1" {% if up.auto_check %}checked{% endif %}>
+          {{ t("settings.updates.auto_check") }}
+        </label>
+      </div>
+      <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-2" data-settings-row>
+        <div>
+          <label for="updates-online" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ t("settings.updates.online") }}</label>
+          <select id="updates-online" name="online" class="{{ input_cls }}">
+            {% for mode in ["auto", "always", "never"] %}
+              <option value="{{ mode }}" {% if up.online == mode %}selected{% endif %}>{{ t("settings.updates.online_" ~ mode) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="updates-installer-env" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ t("settings.updates.installer_env") }}</label>
+          <textarea id="updates-installer-env" name="installer_env" rows="3" autocomplete="off" spellcheck="false" class="{{ input_cls }} font-mono">{{ up.installer_env }}</textarea>
+        </div>
+      </div>
+      <p class="-mt-2 text-xs text-gray-500 dark:text-gray-400">{{ t("settings.updates.installer_env_help") }}</p>
+      <div><button type="submit" class="{{ btn_primary }}">{{ t("common.save") }}</button></div>
+    </form>
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      {% if update_state and update_state.newer and update_state.latest and update_state.latest.installable and update_state.installed_copy %}
+        <button type="button" class="{{ btn_primary }}" data-update-open data-version="{{ update_state.latest.version }}">{{ t("settings.updates.update_now") }}</button>
+      {% endif %}
+      <button type="button" class="{{ btn_quiet }}" data-update-check
+              data-busy="{{ t('settings.updates.checking') }}" data-failed="{{ t('settings.updates.check_failed') }}">{{ t("settings.updates.check_now") }}</button>
+      <form method="post" action="/dashboard/settings/updates/reset"
+            onsubmit="return confirm({{ t('settings.reset_group_confirm') | tojson }})">
+        <button type="submit" class="{{ btn_quiet }}">{{ t("settings.reset_group") }}</button>
+      </form>
+      <span class="text-sm text-gray-500 dark:text-gray-400" data-update-check-status role="status"></span>
+    </div>
+  </section>
+
   {# ── Project name and description ───────────────────────────── #}
   <section class="{{ card }}" aria-labelledby="settings-project">
     <h2 id="settings-project" class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ t("settings.project") }}</h2>

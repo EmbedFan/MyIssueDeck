@@ -7,6 +7,27 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Added
+
+- Looking for a newer release and updating an installed copy from the dashboard, FEAT-0014. An
+  installed copy (a folder with `install.json` that runs that version) asks the GitHub releases API
+  at start and every 24 hours (or on *Check now*) and shows administrators a dismissible banner
+  when a higher version exists that has both release assets
+  (`myissuedeck-installer-<version>-win64.zip` and `.sha256`). **Nothing is updated by itself**:
+  after **Update** and a confirmation, the installer ZIP is downloaded (only from GitHub, over
+  HTTPS, with size limits) while the old version keeps running, its SHA-256 is checked (3 attempts,
+  then the update is abandoned and every partial file deleted), and a helper that is not a child
+  of the server runs the installer (backup first, restored on any failure) while a blocking
+  dialog waits and reports `succeeded`, `rolled_back` or `failed`. The settings, under *Updates*,
+  are the repository, the automatic check and its interval, an optional token variable for a
+  private repository, whether the installer downloads its libraries (`auto` for a Python the
+  bundle does not cover, such as 3.15) and allowed installer environment variables. The Settings
+  page lists the backups made before updates; going back to an older version stays a manual step
+  (`docs/installer.md`). Development instances, Docker and pip installs are never offered an
+  update. The endpoints are under `/dashboard/updates/` so that only the admin scope reaches them.
+  Tested with a scripted GitHub and, on a throw-away installed copy in a real browser, with a
+  successful update, a failing migration that was rolled back, and a download with a wrong hash.
+
 ## [0.14.2] - 2026-11-28
 
 ### Changed

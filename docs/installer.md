@@ -125,6 +125,80 @@ The installer carries the libraries for Python 3.11, 3.12 and 3.13 (64-bit). Wit
 says so; run it with `--online` and it downloads the libraries from the package index (the Windows
 certificate store is used; TLS verification is never switched off).
 
+## Updating from the dashboard (FEAT-0014)
+
+An installed copy can find out that a newer release exists and install it from the dashboard. It
+**never updates by itself**: it looks, it tells you, and it downloads and installs only after you
+click **Update** and confirm in a dialog.
+
+**Who and what.** Only an administrator (the dashboard session or an admin token) can look for a
+release, download one or install one; the endpoints are under `/dashboard/updates/` for that
+reason. Only an *installed* copy (a folder with `install.json` that was made by this installer and
+runs that very version) is offered updates; a development instance, a Docker or a pip install is
+never offered one and never asks GitHub on its own.
+
+**Looking for a release.** At start and then every *N* hours (setting, default 24; off with the
+automatic check), or when you press *Check now* on the Settings page, the server reads
+`GET https://api.github.com/repos/<repository>/releases/latest` (default `EmbedFan/MyIssueDeck`;
+read only, TLS verified against the Windows certificate store). A release is offered when its
+version is higher (compared as numbers, `0.14.10` is higher than `0.14.9`; pre-releases and tags
+that are not `vMAJOR.MINOR.PATCH` are ignored) **and** the release has both assets
+`myissuedeck-installer-<version>-win64.zip` and `...zip.sha256`, with download addresses of that
+very release of that repository. Administrators then see a banner (dismissible per version) and an
+**Update** button; offline, rate limit and other problems are shown only on the Settings page.
+
+**What the Update button does**, in this order, and stops at the first problem:
+
+1. The dialog asks for confirmation and warns about active agent work sessions and about text in
+   other browser tabs that is not saved (everything else is saved in the database on every write).
+2. **Download and check, while the old version keeps running.** The ZIP and its checksum file go to
+   `updates\<version>\`, only from `github.com` or `*.githubusercontent.com` over HTTPS, with size
+   limits. The SHA-256 of the received bytes must equal the one in the checksum file. A failed
+   download or a wrong hash is tried again, **3 attempts in all**; then the update is abandoned,
+   every partial or wrong file is deleted, the old version keeps running, and the dialog says why.
+   The last two verified downloads are kept.
+3. **Install.** A helper (`updates\apply_update.py`, standard library only) is started as a
+   separate process, **not a child of the server** (the installer stops the server with
+   `taskkill /T`, which would kill a child), with the Python the `.venv` was made from (the `.venv`
+   is replaced during the update). It checks the file hash again, unpacks the installer to a
+   temporary folder and runs `installer.py --target <folder> --yes --silent --start`: the installer
+   stops the server, writes the **backup**, builds the new environment, migrates, starts the new
+   server, and **restores the old version if anything fails**.
+4. The browser shows a blocking dialog, *Updating MyIssueDeck - please wait*, and waits for the
+   result that the helper writes to `updates\status.json`: `succeeded` (the page reloads), `rolled_back`
+   (the old version runs again; the dialog gives the reason) or `failed`. If nothing answers for 5
+   minutes it says where to look. The outcome is shown once on the next page as well.
+
+**Files** in `updates\`: the downloaded ZIPs, `stage.json` (the last download), `status.json` (the
+last installation), `apply.log` (what the installer printed), `apply_update.py`, and the installer's
+own log in `logs\install-<time>.log`. The audit log of the settings page records `update.stage` and
+`update.apply` (versions, result, hash; never a token).
+
+**Settings** (Settings page, *Updates*): the repository, the automatic check and its interval, the
+name of an environment variable that holds a token (only to read the releases of a private
+repository; downloads from a private repository are not supported), *Libraries of the installer*
+(`auto`: download them only when the installer has none for this Python, which is the case for
+Python 3.15; `always`; `never`) and *Installer environment*: lines `NAME=value` that the installer
+gets, limited to `PIP_*`, `UV_*`, `DISABLE_SQLALCHEMY_CEXT*`, proxy and certificate variables. On a
+PC where Windows application control blocks the native extension of SQLAlchemy use
+`PIP_NO_BINARY=sqlalchemy`, `DISABLE_SQLALCHEMY_CEXT=1` and `DISABLE_SQLALCHEMY_CEXT_RUNTIME=1`;
+without them the install fails and is rolled back.
+
+**What the checksum proves.** The SHA-256 shows that the download is intact, not who published it:
+the checksum file comes from the same release. Anything that fails the check is never run.
+
+**Going back to an older version is a manual step.** Every update saves the data, the
+configuration and the scripts first (`backups\<time>-<old version>\`, listed on the Settings page).
+The database of a newer version may not be understood by an older one, and restoring a backup
+discards what was written after it, so this is a decision for a person: stop the server, run the
+installer of the older release with `--allow-downgrade` (see *Downgrade* above), and, if the old
+version does not start, copy `backups\<time>-<version>\data\tracker.db` over `data\tracker.db`.
+
+**If the dashboard cannot be used**, update by hand as described under *Install or update*.
+
+**Not covered:** automatic or scheduled updates, silent background installs, Docker, pip and
+source-tree installs, non-Windows systems, update channels, signed releases, delta updates.
+
 ## Building the installer
 
 ```

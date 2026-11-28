@@ -272,6 +272,18 @@ async def _agent_widget(request: Request, project_key: str, where: str) -> dict:
     }
 
 
+def _update_banner(request: Request) -> dict | None:
+    """The "newer version available" banner (FEAT-0014): only for an installed copy."""
+    service = getattr(request.app.state, "update_service", None)
+    return service.banner() if service is not None else None
+
+
+def _update_result(request: Request) -> dict | None:
+    """The outcome of an update that nobody has looked at yet (FEAT-0014, phase 3)."""
+    service = getattr(request.app.state, "update_service", None)
+    return service.unseen_result() if service is not None else None
+
+
 def _ctx(request: Request, project_key: str | None = None, **extra):
     """Build common template context."""
     registry = request.app.state.registry
@@ -294,6 +306,8 @@ def _ctx(request: Request, project_key: str | None = None, **extra):
             (code, LANGUAGE_NAMES.get(code, code)) for code in sorted(SUPPORTED_LANGS)
         ],
         "nav_settings": appearance.get("navigation", DEFAULT_SETTINGS["navigation"]),
+        "update_banner": _update_banner(request),
+        "update_result": _update_result(request),
         "t": t,
         "kind_color": kind_color,
         "status_color": status_color,

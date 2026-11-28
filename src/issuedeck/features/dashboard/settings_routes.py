@@ -157,6 +157,10 @@ async def _render_settings(
         new_token=new_token,
         github_check=github_check,
         github_token_present=github_token_present,
+        update_state=request.app.state.update_service.state()
+        if hasattr(request.app.state, "update_service") else None,
+        update_backups=request.app.state.update_service.backups()
+        if hasattr(request.app.state, "update_service") else [],
         status_code=status_code,
     )
 
@@ -358,6 +362,42 @@ async def save_github(
 @router.post("/github/reset")
 async def reset_github(request: Request):
     _runtime(request).reset_group("github", actor=ACTOR)
+    return _redirect()
+
+
+# --- updates (FEAT-0014) -------------------------------------------------------
+
+@router.post("/updates")
+async def save_updates(
+    request: Request,
+    repository: str = Form(""),
+    auto_check: str | None = Form(None),
+    check_hours: str = Form(""),
+    token_env: str = Form(""),
+    online: str = Form("auto"),
+    installer_env: str = Form(""),
+):
+    try:
+        hours = int(check_hours.strip())
+    except ValueError:
+        return await _render_settings(
+            request, error="hours between checks must be a whole number", status_code=422,
+        )
+    group = {
+        "repository": repository, "auto_check": _on(auto_check),
+        "check_hours": hours, "token_env": token_env,
+        "online": online, "installer_env": installer_env,
+    }
+    try:
+        _runtime(request).update_settings({"updates": group}, actor=ACTOR)
+    except InvalidSetting as exc:
+        return await _render_settings(request, error=exc.message, status_code=422)
+    return _redirect()
+
+
+@router.post("/updates/reset")
+async def reset_updates(request: Request):
+    _runtime(request).reset_group("updates", actor=ACTOR)
     return _redirect()
 
 

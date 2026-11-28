@@ -45,6 +45,8 @@ from issuedeck.features.items.routes import router as items_router
 from issuedeck.features.projects.routes import router as projects_router
 from issuedeck.features.relationships.routes import router as relationships_router
 from issuedeck.features.search.routes import router as search_router
+from issuedeck.features.updates.routes import router as updates_router
+from issuedeck.features.updates.service import UpdateService
 from issuedeck.features.work_sessions.routes import router as work_sessions_router
 
 
@@ -112,11 +114,17 @@ def create_app(server_toml: Path | str) -> FastAPI:
         await _validate_db_against_registry(session_factory, registry)
         # Live dashboard updates (FEA-0006): notice changes written by other processes.
         watcher = asyncio.create_task(ChangeWatcher(session_factory, get_bus()).run())
+        # Looking for a newer release (FEAT-0014): only an installed copy asks GitHub, and it
+        # never updates by itself.
+        update_check = asyncio.create_task(app.state.update_service.run_periodic())
         yield
         watcher.cancel()
+        update_check.cancel()
         get_bus().close()  # end the open event streams so shutdown is not held up
         with suppress(asyncio.CancelledError):
             await watcher
+        with suppress(asyncio.CancelledError):
+            await update_check
         await engine.dispose()
 
     app = FastAPI(title="IssueDeck", version=__version__, lifespan=lifespan)
@@ -135,6 +143,12 @@ def create_app(server_toml: Path | str) -> FastAPI:
     runtime_settings = RuntimeSettings(server_cfg.data_dir)
     app.state.runtime_settings = runtime_settings
     app.state.server_toml = Path(server_toml)
+    app.state.update_service = UpdateService(
+        data_dir=server_cfg.data_dir,
+        install_dir=Path(server_toml).resolve().parent,
+        runtime=runtime_settings,
+        session_factory=session_factory,
+    )
 
     def _auth_credentials() -> list[BearerTokenCredential]:
         # Read on every request so tokens changed on the settings page (config
@@ -184,6 +198,7 @@ def create_app(server_toml: Path | str) -> FastAPI:
     app.include_router(dashboard_documents_router)
     app.include_router(snapshot_router)
     app.include_router(github_router)
+    app.include_router(updates_router)
     app.include_router(help_router)
     app.include_router(live_router)
     app.include_router(dashboard_router)

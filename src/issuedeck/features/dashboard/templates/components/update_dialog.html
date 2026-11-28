@@ -1,0 +1,45 @@
+{# FEAT-0014: the dialog of the update. It is opened by the Update buttons; the script
+   (static/js/updates.js) drives it: confirm, download and check, install and wait, result.
+   It holds no input field. All texts come from here so that they follow the language. #}
+{% set ud_texts = {
+  "confirm_title": t("updates.dialog.confirm_title", version=update_banner.version),
+  "confirm_text": t("updates.dialog.confirm_text"),
+  "warn_sessions": t("updates.dialog.warn_sessions", count="{count}"),
+  "warn_editors": t("updates.dialog.warn_editors"),
+  "start": t("updates.dialog.start"),
+  "cancel": t("updates.dialog.cancel"),
+  "close": t("updates.dialog.close"),
+  "downloading": t("updates.dialog.downloading"),
+  "installing_title": t("updates.dialog.installing_title"),
+  "installing_text": t("updates.dialog.installing_text"),
+  "step_starting": t("updates.dialog.step.starting"),
+  "step_verifying": t("updates.dialog.step.verifying"),
+  "step_unpacking": t("updates.dialog.step.unpacking"),
+  "step_installing": t("updates.dialog.step.installing"),
+  "step_waiting_for_the_server": t("updates.dialog.step.waiting_for_the_server"),
+  "success_title": t("updates.dialog.success_title", version="{version}"),
+  "success_text": t("updates.dialog.success_text"),
+  "reload": t("updates.dialog.reload"),
+  "failed_title": t("updates.dialog.failed_title"),
+  "failed_download": t("updates.dialog.failed_download", message="{message}"),
+  "failed_start": t("updates.dialog.failed_start", message="{message}"),
+  "failed_install": t("updates.dialog.failed_install", message="{message}"),
+  "rolled_back_title": t("updates.dialog.rolled_back_title"),
+  "rolled_back_text": t("updates.dialog.rolled_back_text", version="{version}", message="{message}"),
+  "lost_title": t("updates.dialog.lost_title"),
+  "lost_text": t("updates.dialog.lost_text"),
+} %}
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" hidden
+     role="dialog" aria-modal="true" aria-labelledby="update-dialog-title" data-update-dialog
+     data-version="{{ update_banner.version }}" data-texts='{{ ud_texts | tojson }}'>
+  <div class="w-full max-w-lg rounded-md border border-ledger-line dark:border-ledger-darkLine bg-white dark:bg-ledger-darkPanel p-6 shadow-xl">
+    <h2 id="update-dialog-title" class="text-lg font-semibold text-gray-900 dark:text-gray-100" data-ud-title></h2>
+    <p class="mt-2 text-sm text-gray-600 dark:text-gray-300" data-ud-text></p>
+    <ul class="mt-3 list-disc pl-5 text-sm text-amber-700 dark:text-amber-300" data-ud-warnings></ul>
+    <div class="mt-4" data-ud-progress hidden>
+      <div class="h-2 rounded bg-gray-200 dark:bg-gray-700"><div class="h-2 rounded bg-primary-600" style="width: 0%" data-ud-bar></div></div>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" role="status" data-ud-step></p>
+    </div>
+    <div class="mt-5 flex flex-wrap justify-end gap-2" data-ud-buttons></div>
+  </div>
+</div>

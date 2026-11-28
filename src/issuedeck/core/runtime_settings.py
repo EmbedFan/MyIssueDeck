@@ -29,6 +29,7 @@ from issuedeck.core.github_settings import (
     DEFAULT_TOKEN_ENV,
     validate_github,
 )
+from issuedeck.core.update_settings import DEFAULT_UPDATE_REPOSITORY, validate_updates
 
 SETTINGS_FILE = "settings.json"
 TOKENS_FILE = "tokens.json"
@@ -87,10 +88,19 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "author_name": "MyIssueDeck",
         "author_email": "issuedeck@users.noreply.github.com",
     },
+    # FEAT-0014: looking for a newer release of an installed copy (never updates by itself).
+    "updates": {
+        "repository": DEFAULT_UPDATE_REPOSITORY,
+        "auto_check": True,
+        "check_hours": 24,
+        "token_env": "",
+        "online": "auto",  # the installer downloads its libraries: auto (when the bundle lacks
+        "installer_env": "",  # this Python), always, never; NAME=value lines for the installer
+    },
 }
 
 #: Settings groups that can be reset to their defaults as a unit.
-RESETTABLE_GROUPS = ("theme", "agent_widget", "live", "github", "navigation")
+RESETTABLE_GROUPS = ("theme", "agent_widget", "live", "github", "navigation", "updates")
 
 WIDGET_STATUSES = ("active", "paused")
 WIDGET_SCOPES = ("project", "all")
@@ -215,11 +225,16 @@ def _validate_github(group: dict[str, Any]) -> dict[str, Any]:
     return validate_github(group, bool_check=_bool)
 
 
+def _validate_updates(group: dict[str, Any]) -> dict[str, Any]:
+    return validate_updates(group, bool_check=_bool)
+
+
 _GROUP_VALIDATORS = {
     "agent_widget": validate_agent_widget,
     "live": validate_live,
     "github": _validate_github,
     "navigation": validate_navigation,
+    "updates": _validate_updates,
 }
 
 
