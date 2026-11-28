@@ -46,7 +46,7 @@ def test_main_refuses_the_development_port(tmp_path, monkeypatch):
         update.main()
 
 
-def _update_world(tmp_path, monkeypatch, *, rename):
+def _update_world(tmp_path, monkeypatch, *, rename, extra_args=()):
     """Everything outside the folder rename is replaced, so that main() runs without a server."""
     import zipfile
     from types import SimpleNamespace
@@ -72,7 +72,7 @@ def _update_world(tmp_path, monkeypatch, *, rename):
     monkeypatch.setattr(update.subprocess, "run", fake_run)
     if rename is not None:
         monkeypatch.setattr(Path, "rename", rename)
-    monkeypatch.setattr("sys.argv", ["x", "--target", str(target)])
+    monkeypatch.setattr("sys.argv", ["x", "--target", str(target), *extra_args])
     return target, seen
 
 
@@ -102,3 +102,36 @@ def test_a_folder_that_can_be_renamed_is_updated_under_its_new_name(
     assert command[command.index("--target") + 1] == str(renamed)
     assert renamed.is_dir() and not target.exists()
     assert "renamed to" in capsys.readouterr().out
+
+
+def test_the_installer_is_run_without_online_by_default(tmp_path, monkeypatch, capsys):
+    _, seen = _update_world(tmp_path, monkeypatch, rename=None)
+
+    assert update.main() == 0
+
+    assert "--online" not in seen["command"]
+    assert "running the installer ..." in capsys.readouterr().out
+
+
+def test_online_is_passed_to_the_installer(tmp_path, monkeypatch, capsys):
+    """IS-0016: the bundle has no libraries for Python 3.15, so the installer must download them."""
+    _, seen = _update_world(tmp_path, monkeypatch, rename=None, extra_args=["--online"])
+
+    assert update.main() == 0
+
+    command = seen["command"]
+    assert command.count("--online") == 1
+    assert "--yes" in command and "--start" in command  # the rest of the command is unchanged
+    assert "libraries from the package index" in capsys.readouterr().out
+
+
+def test_online_works_together_with_repair_and_no_rename(tmp_path, monkeypatch):
+    target, seen = _update_world(
+        tmp_path, monkeypatch, rename=None, extra_args=["--online", "--no-rename", "--repair"],
+    )
+
+    assert update.main() == 0
+
+    command = seen["command"]
+    assert {"--online", "--repair"} <= set(command)
+    assert command[command.index("--target") + 1] == str(target)  # kept: --no-rename

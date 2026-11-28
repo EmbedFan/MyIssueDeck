@@ -7,6 +7,19 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Changed
+
+- The start script of an installation (`installer/payload/start-server.ps1`, called by
+  `start-myissuedeck.vbs`) starts the server with `.venv\Scripts\python.exe -m issuedeck serve`
+  and no longer with `.venv\Scripts\issuedeck.exe`: where Windows application control blocks the
+  freshly built `issuedeck.exe` launcher the server could not be started after an update, while the
+  signed `python.exe` runs the same package. Port check, pid file, logs and exit codes are
+  unchanged. The user guide mentions the alternative command (IS-0016).
+- `scripts/update_test_copy.py` has an option `--online` that passes `--online` to the installer, so
+  the libraries are downloaded from the package index; the installer bundle only carries libraries
+  for Python 3.11 to 3.13, so on 3.15 the update needed it. Without the option nothing changes
+  (IS-0016).
+
 ## [0.14.1] - 2026-11-28
 
 ### Changed

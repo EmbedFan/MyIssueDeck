@@ -84,6 +84,13 @@ cd <folder that holds server.toml>
 <venv>\Scripts\issuedeck.exe serve --config server.toml
 ```
 
+Where Windows application control blocks `issuedeck.exe`, start the same server through Python,
+which gives the same result (the start script of the installation does this):
+
+```powershell
+<venv>\Scripts\python.exe -m issuedeck serve --config server.toml
+```
+
 The command applies database migrations and then listens on the configured host and port. Relative
 paths in `server.toml` (`data_dir = "./data"`, `projects_dir = "./projects"`) are relative to the
 folder you start it from, so always start it from the folder that holds `server.toml`.

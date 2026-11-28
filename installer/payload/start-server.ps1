@@ -2,7 +2,10 @@
 # Exit codes: 0 started, 2 port already in use, 3 server did not start.
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$exe = Join-Path $root '.venv\Scripts\issuedeck.exe'
+# Start the server with `python -m issuedeck` and not with .venv\Scripts\issuedeck.exe: where
+# Windows application control blocks the freshly built issuedeck.exe launcher, the signed
+# python.exe still runs the same package.
+$exe = Join-Path $root '.venv\Scripts\python.exe'
 $config = Join-Path $root 'server.toml'
 $pidFile = Join-Path $root 'run\server.pid'
 $logDir = Join-Path $root 'logs'
@@ -17,7 +20,7 @@ if ($busy) {
     exit 2
 }
 
-$process = Start-Process -FilePath $exe -ArgumentList 'serve', '--config', 'server.toml' `
+$process = Start-Process -FilePath $exe -ArgumentList '-m', 'issuedeck', 'serve', '--config', 'server.toml' `
     -WorkingDirectory $root -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $logDir 'server.out.log') `
     -RedirectStandardError (Join-Path $logDir 'server.err.log') -PassThru

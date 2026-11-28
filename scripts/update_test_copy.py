@@ -2,6 +2,7 @@
 
     python scripts/update_test_copy.py --target C:\\Utility\\MyIssueDeck_0.10.2
     python scripts/update_test_copy.py --target ... --check     show the plan, change nothing
+    python scripts/update_test_copy.py --target ... --online    download the libraries
 
 It runs the steps a developer would run by hand, in order:
 
@@ -145,6 +146,11 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="show the plan, change nothing")
     parser.add_argument("--repair", action="store_true", help="reinstall the same version")
     parser.add_argument("--no-rename", action="store_true", help="keep the folder name")
+    parser.add_argument(
+        "--online", action="store_true",
+        help="pass --online to the installer: it downloads the libraries from the package "
+             "index (needed when the installer bundle has none for this Python, for example 3.15)",
+    )
     args = parser.parse_args()
 
     target = Path(args.target).resolve()
@@ -187,7 +193,10 @@ def main() -> int:
                    "--target", str(final), "--yes", "--start"]
         if args.repair:
             command.append("--repair")
-        say("running the installer ...")
+        if args.online:
+            command.append("--online")
+        say("running the installer" + (" (libraries from the package index)" if args.online else "")
+            + " ...")
         result = subprocess.run(command, cwd=scratch, check=False)  # noqa: S603
     if result.returncode != 0:
         raise UpdateError(f"the installer exited with {result.returncode}; see its output above")
