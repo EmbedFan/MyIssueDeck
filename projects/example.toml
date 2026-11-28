@@ -46,7 +46,9 @@ digits = 4
 ship_exempt_kinds = []
 
 # Fields of the Test kind: Description and Required behaviour are multi-line (Markdown), Result
-# starts as "Not tested". They are shown, defaulted and required for Test items only.
+# starts as "Not tested" and is required (the editor offers no empty choice). They are shown,
+# defaulted and required for Test items only. The editor of a Test item shows them below the
+# title and no Content field (IS-0015); the layout is built in for the kind key `test`.
 [custom_fields.description]
 label = "Description"
 type = "textarea"
@@ -62,4 +64,5 @@ label = "Result"
 type = "select"
 options = ["Not tested", "Successful", "Partly successful", "Failed"]
 default = "Not tested"
+required = true
 kinds = ["test"]

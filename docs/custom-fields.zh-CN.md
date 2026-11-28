@@ -60,8 +60,11 @@ label = "Result"
 type = "select"
 options = ["Not tested", "Successful", "Partly successful", "Failed"]
 default = "Not tested"
+required = true
 kinds = ["test"]
 ```
+
+Test 事项（类型键为 `test`）的编辑页有固定布局：**Description**、**Required behaviour** 和 **Result**（项目为 Test 类型定义了这些键的字段时）直接显示在标题下方，没有 Content 字段，Result 没有空选项。已有正文的 Test 事项仍显示 Content 字段，并且不显示 Description（除非它有 Description 值），因此不会丢失内容；保存也不会删除已有正文。其他类型不变。Result 设置 `required = true` 后，API 也会拒绝空的 Result。
 
 带 `kinds` 的字段：
 

@@ -275,6 +275,8 @@
 
   <div data-live-region="content" class="space-y-6">
   {# ── Body section ── #}
+  {# IS-0015: a Test item without a body has no Content card (its text is in the fields). #}
+  {% if item.body or item.kind != 'test' %}
   <div class="rounded-lg border border-gray-200 dark:border-gray-800
               bg-white dark:bg-gray-900 shadow-sm">
     <div class="px-5 py-3 border-b border-gray-200 dark:border-gray-800">
@@ -291,6 +293,7 @@
       {% endif %}
     </div>
   </div>
+  {% endif %}
   </div>
 
   <div data-live-region="sessions" class="space-y-6">

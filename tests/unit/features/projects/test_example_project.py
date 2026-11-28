@@ -18,6 +18,7 @@ def test_the_example_project_defines_the_test_kind_and_its_three_fields():
     result = fields["result"]
     assert result.options == ["Not tested", "Successful", "Partly successful", "Failed"]
     assert result.default == "Not tested" and result.kinds == ["test"]
+    assert result.required is True  # IS-0015: no empty choice, the API refuses an empty Result
 
 
 def test_the_other_kinds_of_the_example_project_are_unchanged():

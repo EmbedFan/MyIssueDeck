@@ -7,6 +7,21 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Changed
+
+- The editor of a Test item (kind key `test`), IS-0015: there is no Content field, and
+  **Description**, **Required behaviour** and **Result** come directly below the title. Result has
+  no empty choice (a new Test item starts as `Not tested`), and `projects/example.toml` sets
+  `required = true` on it so the API refuses an empty Result too. The create form follows the
+  selected kind. A Test item that already has a body keeps its Content field and does not show the
+  Description (unless it has a Description value), so old data loses nothing. The item page of a
+  Test item without a body has no empty Content card. All other kinds are unchanged. The layout is
+  built in for the kind key `test`; there is no new project setting, so older versions are not
+  affected.
+- Saving an item from the dashboard edit form without a Content field no longer blanks the body: a
+  form that sends no `body` keeps the item's body, and a Content field that is sent, even empty,
+  still replaces it.
+
 ## [0.14.0] - 2026-11-28
 
 ### Added

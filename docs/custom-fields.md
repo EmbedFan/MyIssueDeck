@@ -65,8 +65,17 @@ label = "Result"
 type = "select"
 options = ["Not tested", "Successful", "Partly successful", "Failed"]
 default = "Not tested"
+required = true
 kinds = ["test"]
 ```
+
+The editor of a Test item (the kind key `test`) has a fixed layout: **Description**,
+**Required behaviour** and **Result** (the fields with these keys, when the project defines
+them for the Test kind only) come directly below the title, there is no Content field, and
+Result has no empty choice. A Test item that already has a body keeps its Content field and
+does not show the Description (unless it has a Description value), so nothing is lost; saving
+never deletes an existing body. Other kinds are unchanged. `required = true` on Result also
+makes the API refuse an empty Result.
 
 For a field with `kinds`:
 

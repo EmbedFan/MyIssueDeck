@@ -35,6 +35,9 @@
             previewMode: false,
             kind: {{ (item.kind if item else (project.kinds.keys() | first)) | tojson }},
             kindApplies(kinds) { return !kinds.length || kinds.includes(this.kind); },
+            hasBody: {{ (true if item and item.body else false) | tojson }},
+            // IS-0015: a Test item has no Content field, unless it already has a body (old data).
+            contentShown() { return !(this.kind === "test" && !this.hasBody); },
             saving: false,
             saveMsg: "",
             saveOk: true,
@@ -78,6 +81,93 @@
             }
           }'>
 
+      {# The input of one custom field (shared by the Test layout and the Custom fields
+         section). no_empty_choice: a select without the empty option (IS-0015). #}
+{% macro custom_field_input(field_key, field_cfg, field_value, no_empty_choice) %}
+              {% set limited = field_cfg.kinds | length > 0 %}
+              <{{ 'fieldset' if limited else 'div' }}
+                {% if limited %}x-show='kindApplies({{ field_cfg.kinds | tojson }})'
+                :disabled='!kindApplies({{ field_cfg.kinds | tojson }})'
+                data-kinds="{{ field_cfg.kinds | join(' ') }}"{% endif %}
+                class="min-w-0{% if field_cfg.type == 'textarea' %} sm:col-span-2{% endif %}">
+                <label for="custom-field-{{ field_key }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                  {{ field_cfg.label }}
+                  {% if field_cfg.required %}
+                    <span class="text-red-500">*</span>
+                  {% endif %}
+                </label>
+                {% if field_cfg.type == 'select' %}
+                  <select id="custom-field-{{ field_key }}"
+                          name="custom_field__{{ field_key }}"
+                          {% if field_cfg.required %}required{% endif %}
+                          class="w-full px-3 py-2 rounded-lg text-sm
+                                 bg-white dark:bg-gray-800
+                                 border border-gray-300 dark:border-gray-600
+                                 text-gray-900 dark:text-gray-100
+                                 focus:ring-2 focus:ring-primary-500 focus:border-primary-500
+                                 transition-colors">
+                    {% if not field_cfg.required and not no_empty_choice %}
+                      <option value=""></option>
+                    {% endif %}
+                    {% for option in field_cfg.options %}
+                      <option value="{{ option }}" {% if field_value == option %}selected{% endif %}>{{ option }}</option>
+                    {% endfor %}
+                  </select>
+                {% elif field_cfg.type == 'checkbox' %}
+                  <label class="inline-flex items-center gap-2 cursor-pointer">
+                    <input id="custom-field-{{ field_key }}"
+                           type="checkbox"
+                           name="custom_field__{{ field_key }}"
+                           value="true"
+                           {% if field_value %}checked{% endif %}
+                           class="rounded border-gray-300 dark:border-gray-600
+                                  text-primary-600 focus:ring-primary-500 focus:ring-offset-0">
+                    <span class="text-sm text-gray-600 dark:text-gray-400">{{ t("common.yes") }}</span>
+                  </label>
+                {% elif field_cfg.type == 'textarea' %}
+                  <textarea id="custom-field-{{ field_key }}"
+                            name="custom_field__{{ field_key }}"
+                            rows="5"
+                            {% if field_cfg.required %}required{% endif %}
+                            class="w-full px-3 py-2 rounded-lg text-sm font-mono
+                                   bg-white dark:bg-gray-800
+                                   border border-gray-300 dark:border-gray-600
+                                   text-gray-900 dark:text-gray-100
+                                   placeholder-gray-400 dark:placeholder-gray-500
+                                   focus:ring-2 focus:ring-primary-500 focus:border-primary-500
+                                   transition-colors resize-y">{{ field_value if field_value is not none else '' }}</textarea>
+                {% else %}
+                  <input id="custom-field-{{ field_key }}"
+                         name="custom_field__{{ field_key }}"
+                         type="{% if field_cfg.type == 'number' %}number{% elif field_cfg.type == 'url' %}url{% else %}text{% endif %}"
+                         {% if field_cfg.type == 'number' %}step="any"{% endif %}
+                         value="{{ field_value if field_value is not none else '' }}"
+                         {% if field_cfg.required %}required{% endif %}
+                         class="w-full px-3 py-2 rounded-lg text-sm
+                                bg-white dark:bg-gray-800
+                                border border-gray-300 dark:border-gray-600
+                                text-gray-900 dark:text-gray-100
+                                placeholder-gray-400 dark:placeholder-gray-500
+                                focus:ring-2 focus:ring-primary-500 focus:border-primary-500
+                                transition-colors">
+                {% endif %}
+              </{{ 'fieldset' if limited else 'div' }}>
+{% endmacro %}
+      {# IS-0015: the layout of a Test item (kind key `test`) is fixed here. Description,
+         Required behaviour and Result (when the project defines them for the Test kind only)
+         come directly below the title; an old Test item that has a body keeps its Content field
+         and does not show the Description (the body is the description), unless the item has a
+         Description value. #}
+      {% set test_top_keys = [] %}
+      {% if project.kinds.get('test') is not none and (mode == 'create' or item.kind == 'test') %}
+        {% for key in ['description', 'required_behavior', 'result'] %}
+          {% if key in project.custom_fields and project.custom_fields[key].kinds == ['test'] %}
+            {% set _ = test_top_keys.append(key) %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+      {% set hide_description = mode == 'edit' and item.body and not (item.custom_fields and item.custom_fields.get('description')) %}
+
       {# ── Kind selector (create only) ── #}
       {% if mode == 'create' %}
         <div>
@@ -115,8 +205,25 @@
                       transition-colors">
       </div>
 
+      {# ── Test layout (IS-0015): below the title ── #}
+      {% if test_top_keys %}
+        <fieldset class="min-w-0 space-y-6" data-test-layout
+                  x-show='kind === "test"' :disabled='kind !== "test"'>
+          {% for field_key in test_top_keys %}
+            {% if not (field_key == 'description' and hide_description) %}
+              {% set field_cfg = project.custom_fields[field_key] %}
+              {% set field_value = item.custom_fields.get(field_key) if item and item.custom_fields else '' %}
+              {{ custom_field_input(field_key, field_cfg, field_value, true) }}
+            {% endif %}
+          {% endfor %}
+        </fieldset>
+      {% endif %}
+
       {# ── Body with Markdown preview ── #}
-      <div>
+      {# A disabled fieldset is not sent: the Content of a Test item without a body is hidden
+         and absent from the form (the server keeps the body when the field is absent). #}
+      <fieldset class="min-w-0" data-content-block
+                x-show="contentShown()" :disabled="!contentShown()">
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
           {{ t("common.content") }}
         </label>
@@ -185,7 +292,7 @@
           </div>
         </div>
         <p class="mt-1.5 text-xs text-gray-400 dark:text-gray-500">{{ t("form.body_help") }}</p>
-      </div>
+      </fieldset>
 
       {# ── Tags ── #}
       <div>
@@ -229,79 +336,12 @@
             {{ t("form.custom_fields") }}
           </h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {% for field_key, field_cfg in project.custom_fields.items() %}
+            {% for field_key, field_cfg in project.custom_fields.items() if field_key not in test_top_keys %}
               {% set field_value = item.custom_fields.get(field_key) if item and item.custom_fields else '' %}
               {# A field that names kinds (FEAT-0015) is shown for those kinds only. A disabled
                  fieldset is neither sent nor checked, so a hidden required field cannot block
                  the form. #}
-              {% set limited = field_cfg.kinds | length > 0 %}
-              <{{ 'fieldset' if limited else 'div' }}
-                {% if limited %}x-show='kindApplies({{ field_cfg.kinds | tojson }})'
-                :disabled='!kindApplies({{ field_cfg.kinds | tojson }})'
-                data-kinds="{{ field_cfg.kinds | join(' ') }}"{% endif %}
-                class="min-w-0{% if field_cfg.type == 'textarea' %} sm:col-span-2{% endif %}">
-                <label for="custom-field-{{ field_key }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                  {{ field_cfg.label }}
-                  {% if field_cfg.required %}
-                    <span class="text-red-500">*</span>
-                  {% endif %}
-                </label>
-                {% if field_cfg.type == 'select' %}
-                  <select id="custom-field-{{ field_key }}"
-                          name="custom_field__{{ field_key }}"
-                          {% if field_cfg.required %}required{% endif %}
-                          class="w-full px-3 py-2 rounded-lg text-sm
-                                 bg-white dark:bg-gray-800
-                                 border border-gray-300 dark:border-gray-600
-                                 text-gray-900 dark:text-gray-100
-                                 focus:ring-2 focus:ring-primary-500 focus:border-primary-500
-                                 transition-colors">
-                    {% if not field_cfg.required %}
-                      <option value=""></option>
-                    {% endif %}
-                    {% for option in field_cfg.options %}
-                      <option value="{{ option }}" {% if field_value == option %}selected{% endif %}>{{ option }}</option>
-                    {% endfor %}
-                  </select>
-                {% elif field_cfg.type == 'checkbox' %}
-                  <label class="inline-flex items-center gap-2 cursor-pointer">
-                    <input id="custom-field-{{ field_key }}"
-                           type="checkbox"
-                           name="custom_field__{{ field_key }}"
-                           value="true"
-                           {% if field_value %}checked{% endif %}
-                           class="rounded border-gray-300 dark:border-gray-600
-                                  text-primary-600 focus:ring-primary-500 focus:ring-offset-0">
-                    <span class="text-sm text-gray-600 dark:text-gray-400">{{ t("common.yes") }}</span>
-                  </label>
-                {% elif field_cfg.type == 'textarea' %}
-                  <textarea id="custom-field-{{ field_key }}"
-                            name="custom_field__{{ field_key }}"
-                            rows="5"
-                            {% if field_cfg.required %}required{% endif %}
-                            class="w-full px-3 py-2 rounded-lg text-sm font-mono
-                                   bg-white dark:bg-gray-800
-                                   border border-gray-300 dark:border-gray-600
-                                   text-gray-900 dark:text-gray-100
-                                   placeholder-gray-400 dark:placeholder-gray-500
-                                   focus:ring-2 focus:ring-primary-500 focus:border-primary-500
-                                   transition-colors resize-y">{{ field_value if field_value is not none else '' }}</textarea>
-                {% else %}
-                  <input id="custom-field-{{ field_key }}"
-                         name="custom_field__{{ field_key }}"
-                         type="{% if field_cfg.type == 'number' %}number{% elif field_cfg.type == 'url' %}url{% else %}text{% endif %}"
-                         {% if field_cfg.type == 'number' %}step="any"{% endif %}
-                         value="{{ field_value if field_value is not none else '' }}"
-                         {% if field_cfg.required %}required{% endif %}
-                         class="w-full px-3 py-2 rounded-lg text-sm
-                                bg-white dark:bg-gray-800
-                                border border-gray-300 dark:border-gray-600
-                                text-gray-900 dark:text-gray-100
-                                placeholder-gray-400 dark:placeholder-gray-500
-                                focus:ring-2 focus:ring-primary-500 focus:border-primary-500
-                                transition-colors">
-                {% endif %}
-              </{{ 'fieldset' if limited else 'div' }}>
+              {{ custom_field_input(field_key, field_cfg, field_value, false) }}
             {% endfor %}
           </div>
         </div>

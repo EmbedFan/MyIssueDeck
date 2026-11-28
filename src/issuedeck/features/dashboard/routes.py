@@ -2413,7 +2413,6 @@ async def edit_item_form(project_key: str, local_id: str, request: Request):
 async def edit_item_submit(
     project_key: str, local_id: str, request: Request,
     title: str = Form(...),
-    body: str = Form(""),
     status: str = Form(None),
     tags: str = Form(""),
     external_links: str = Form(""),
@@ -2421,6 +2420,11 @@ async def edit_item_submit(
 ):
     project = request.app.state.registry.project(project_key)
     form_data = await request.form()
+    # IS-0015: a form without a Content field (a Test item that has no body) keeps the body of
+    # the item; a Content field that is sent, even empty, replaces it. A `Form(None)` parameter
+    # cannot tell the two apart (FastAPI treats an empty form value as missing), so read it here.
+    raw_body = form_data.get("body")
+    body = raw_body if isinstance(raw_body, str) else None
     tag_list = [t.strip() for t in tags.split(",") if t.strip()]
     branch_list = applies_to if applies_to else None
 
