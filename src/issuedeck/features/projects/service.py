@@ -156,4 +156,5 @@ class ProjectService:
         return ProjectDetail(
             key=pc.key, name=pc.name, description=pc.description,
             kinds=pc.kinds, statuses=pc.statuses, branches=pc.branches,
+            custom_fields=pc.custom_fields,
         )

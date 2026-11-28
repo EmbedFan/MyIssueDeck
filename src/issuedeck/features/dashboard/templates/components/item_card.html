@@ -40,7 +40,7 @@
   {% if item.custom_fields %}
     <div class="mb-2 flex flex-wrap items-center gap-1">
       {% for field_key, field_cfg in project.custom_fields.items() %}
-        {% set field_value = item.custom_fields.get(field_key) %}
+        {% set field_value = item.custom_fields.get(field_key) if field_cfg.type != 'textarea' and (not field_cfg.kinds or item.kind in field_cfg.kinds) else none %}
         {% if field_value is sameas true %}
           <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium
                        bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-200">
@@ -137,7 +137,7 @@
     {% if item.custom_fields %}
       <div class="mt-1 flex flex-wrap items-center gap-1">
         {% for field_key, field_cfg in project.custom_fields.items() %}
-          {% set field_value = item.custom_fields.get(field_key) %}
+          {% set field_value = item.custom_fields.get(field_key) if field_cfg.type != 'textarea' and (not field_cfg.kinds or item.kind in field_cfg.kinds) else none %}
           {% if field_value is sameas true %}
             <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium
                          bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-200">
@@ -229,7 +229,7 @@
       {% if item.custom_fields %}
         <div class="flex flex-wrap items-center gap-1">
           {% for field_key, field_cfg in project.custom_fields.items() %}
-            {% set field_value = item.custom_fields.get(field_key) %}
+            {% set field_value = item.custom_fields.get(field_key) if field_cfg.type != 'textarea' and (not field_cfg.kinds or item.kind in field_cfg.kinds) else none %}
             {% if field_value is sameas true %}
               <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium
                            bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-200">

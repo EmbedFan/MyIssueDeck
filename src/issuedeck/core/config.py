@@ -251,7 +251,7 @@ class ShipRules(BaseModel):
     ship_exempt_kinds: list[str] = []
 
 
-CustomFieldType = Literal["text", "number", "checkbox", "select", "url"]
+CustomFieldType = Literal["text", "textarea", "number", "checkbox", "select", "url"]
 
 
 class CustomFieldConfig(BaseModel):
@@ -261,6 +261,20 @@ class CustomFieldConfig(BaseModel):
     options: list[str] = Field(default_factory=list)
     #: Value stored on newly created items that have no value for this field.
     default: str | int | float | bool | None = None
+    #: The item kinds this field belongs to (FEAT-0015). Empty (the default) means every kind,
+    #: exactly as before; otherwise the field is shown, defaulted, required and accepted only
+    #: for items of these kinds.
+    kinds: list[str] = Field(default_factory=list)
+
+    def applies_to_kind(self, kind: str | None) -> bool:
+        """True when the field belongs to items of ``kind`` (``None``: kind not known)."""
+        return not self.kinds or kind is None or kind in self.kinds
+
+    @model_validator(mode="after")
+    def _validate_kinds(self) -> CustomFieldConfig:
+        if len(set(self.kinds)) != len(self.kinds):
+            raise ValueError("custom field kinds must be unique")
+        return self
 
     @model_validator(mode="after")
     def _validate_options(self) -> CustomFieldConfig:
@@ -335,12 +349,17 @@ class ProjectConfig(BaseModel):
         if len(set(bkeys)) != len(bkeys):
             raise ValueError(f"duplicate branch keys: {bkeys}")
 
-        for field_key in self.custom_fields:
+        for field_key, field in self.custom_fields.items():
             if not _CUSTOM_FIELD_KEY_RE.fullmatch(field_key):
                 raise ValueError(
                     "custom field keys must start with a letter and use "
                     "lowercase letters, numbers, - or _"
                 )
+            for kind_key in field.kinds:
+                if kind_key not in self.kinds:
+                    raise ValueError(
+                        f"custom field '{field_key}' references unknown kind '{kind_key}'"
+                    )
 
         for field_key, default in DEFAULT_CUSTOM_FIELDS.items():
             self.custom_fields.setdefault(field_key, default.model_copy())

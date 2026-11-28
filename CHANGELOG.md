@@ -7,6 +7,41 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Added
+
+- The Test item type, FEAT-0015: a manual test case with a recorded result. A project defines it
+  like any kind (`[kinds.test]`, prefix `TEST`; `projects/example.toml` shows it) and gives it
+  three fields that exist for Test items only: **Description** and **Required behaviour**
+  (multi-line, shown as Markdown) and **Result** (`Not tested`, `Successful`,
+  `Partly successful`, `Failed`; a new Test item starts as `Not tested`). Comments and the
+  `related_to` relationship, tags and the other item features work as for every kind.
+- A custom field type `textarea` (several lines of text, shown as a text area and rendered as
+  Markdown on the item page; item cards leave it out) and the optional field setting
+  `kinds = ["test"]`: a field that names kinds is shown, defaulted and required only for items of
+  those kinds, a real value for it on another kind is refused (`invalid_custom_field`), and a
+  value already stored is never deleted when the kind of an item changes. A field without `kinds`
+  behaves exactly as before. The create form follows the selected kind. See
+  `docs/custom-fields.md`.
+- `GET /api/v1/projects/<key>` and the MCP tool `get_project_config` now return the custom fields
+  of the project, with their type, options, default and kinds.
+- The kinds `issue` (blue) and `test` (yellow) have their own colours in the cards, the list, the
+  detail page, the search results and the home page, in light and dark mode. Every other kind keeps
+  its colour; a kind without an entry (for example `task`) is still grey.
+
+### Fixed
+
+- The Markdown export wrote a custom field value with line breaks as a double-quoted YAML text
+  with raw line breaks, which YAML reads back folded (a line break became a space), so a
+  multi-line value lost its line structure. Line breaks are now written as `\n` escapes.
+
+### Changed
+
+- Compatibility: an older version of IssueDeck **refuses** a project file, snapshot or GitHub
+  export that uses the field type `textarea`, and it **ignores** the field setting `kinds` (the
+  field then belongs to every kind). Items of a Test kind in a snapshot are accepted only by a
+  project that has that kind. Existing items, project files and snapshots of earlier versions work
+  unchanged; no database migration is needed, and items that have no Result keep none.
+
 ## [0.13.1] - 2026-11-28
 
 ### Fixed

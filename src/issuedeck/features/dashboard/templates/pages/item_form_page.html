@@ -33,6 +33,8 @@
              attribute would end at the first quote in the item body. #}
           x-data='{
             previewMode: false,
+            kind: {{ (item.kind if item else (project.kinds.keys() | first)) | tojson }},
+            kindApplies(kinds) { return !kinds.length || kinds.includes(this.kind); },
             saving: false,
             saveMsg: "",
             saveOk: true,
@@ -82,7 +84,7 @@
           <label for="kind" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
             {{ t("common.kind") }}
           </label>
-          <select id="kind" name="kind" required
+          <select id="kind" name="kind" required x-model="kind"
                   class="w-full sm:w-64 px-3 py-2 rounded-lg text-sm
                          bg-white dark:bg-gray-800
                          border border-gray-300 dark:border-gray-600
@@ -229,7 +231,15 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {% for field_key, field_cfg in project.custom_fields.items() %}
               {% set field_value = item.custom_fields.get(field_key) if item and item.custom_fields else '' %}
-              <div>
+              {# A field that names kinds (FEAT-0015) is shown for those kinds only. A disabled
+                 fieldset is neither sent nor checked, so a hidden required field cannot block
+                 the form. #}
+              {% set limited = field_cfg.kinds | length > 0 %}
+              <{{ 'fieldset' if limited else 'div' }}
+                {% if limited %}x-show='kindApplies({{ field_cfg.kinds | tojson }})'
+                :disabled='!kindApplies({{ field_cfg.kinds | tojson }})'
+                data-kinds="{{ field_cfg.kinds | join(' ') }}"{% endif %}
+                class="min-w-0{% if field_cfg.type == 'textarea' %} sm:col-span-2{% endif %}">
                 <label for="custom-field-{{ field_key }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   {{ field_cfg.label }}
                   {% if field_cfg.required %}
@@ -264,6 +274,18 @@
                                   text-primary-600 focus:ring-primary-500 focus:ring-offset-0">
                     <span class="text-sm text-gray-600 dark:text-gray-400">{{ t("common.yes") }}</span>
                   </label>
+                {% elif field_cfg.type == 'textarea' %}
+                  <textarea id="custom-field-{{ field_key }}"
+                            name="custom_field__{{ field_key }}"
+                            rows="5"
+                            {% if field_cfg.required %}required{% endif %}
+                            class="w-full px-3 py-2 rounded-lg text-sm font-mono
+                                   bg-white dark:bg-gray-800
+                                   border border-gray-300 dark:border-gray-600
+                                   text-gray-900 dark:text-gray-100
+                                   placeholder-gray-400 dark:placeholder-gray-500
+                                   focus:ring-2 focus:ring-primary-500 focus:border-primary-500
+                                   transition-colors resize-y">{{ field_value if field_value is not none else '' }}</textarea>
                 {% else %}
                   <input id="custom-field-{{ field_key }}"
                          name="custom_field__{{ field_key }}"
@@ -279,7 +301,7 @@
                                 focus:ring-2 focus:ring-primary-500 focus:border-primary-500
                                 transition-colors">
                 {% endif %}
-              </div>
+              </{{ 'fieldset' if limited else 'div' }}>
             {% endfor %}
           </div>
         </div>

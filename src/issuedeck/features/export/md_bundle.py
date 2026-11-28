@@ -330,8 +330,13 @@ def _render_item_md(item: Item) -> str:
 
 
 def _yaml_quote(s: str) -> str:
-    if any(c in s for c in ":#\"'\n"):
-        return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    if any(c in s for c in ":#\"'\n\r\t"):
+        # Line breaks are written as \n escapes: a raw line break inside a double-quoted YAML
+        # scalar is folded into a space (and a blank line into one \n), which loses the text of a
+        # multi-line custom field (FEAT-0015).
+        escaped = s.replace("\\", "\\\\").replace('"', '\\"')
+        escaped = escaped.replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+        return '"' + escaped + '"'
     return s
 
 

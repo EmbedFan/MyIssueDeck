@@ -14,6 +14,12 @@ prefix = "BUG"
 label = "Improvement"
 prefix = "IMP"
 
+# A manual test case with a recorded result (FEAT-0015). Its three fields below belong to this
+# kind only (`kinds = ["test"]`); every other kind is unchanged.
+[kinds.test]
+label = "Test"
+prefix = "TEST"
+
 [statuses.proposed]
 label = "Proposed"
 
@@ -38,3 +44,22 @@ digits = 4
 
 [ship_rules]
 ship_exempt_kinds = []
+
+# Fields of the Test kind: Description and Required behaviour are multi-line (Markdown), Result
+# starts as "Not tested". They are shown, defaulted and required for Test items only.
+[custom_fields.description]
+label = "Description"
+type = "textarea"
+kinds = ["test"]
+
+[custom_fields.required_behavior]
+label = "Required behaviour"
+type = "textarea"
+kinds = ["test"]
+
+[custom_fields.result]
+label = "Result"
+type = "select"
+options = ["Not tested", "Successful", "Partly successful", "Failed"]
+default = "Not tested"
+kinds = ["test"]

@@ -158,6 +158,51 @@ def test_project_config_renders_valid_template_pack_toml(tmp_path):
     assert template.custom_fields["priority"].options == ["low", "high"]
 
 
+def test_template_round_trip_keeps_field_kinds_and_the_textarea_type(tmp_path):
+    """FEAT-0015: ``kinds`` and ``textarea`` survive export and install of a template."""
+    from issuedeck.core.config import load_project_config
+
+    project_path = tmp_path / "project.toml"
+    project_path.write_text(
+        "\n".join([
+            'key = "example"', 'name = "Example"', "",
+            "[kinds.feature]", 'label = "Feature"', 'prefix = "FEAT"', "",
+            "[kinds.test]", 'label = "Test"', 'prefix = "TEST"', "",
+            "[statuses.open]", 'label = "Open"', "",
+            "[custom_fields.description]", 'label = "Description"', 'type = "textarea"',
+            'kinds = ["test"]', "",
+            "[custom_fields.result]", 'label = "Result"', 'type = "select"',
+            'options = ["Not tested", "Failed"]', 'default = "Not tested"',
+            'kinds = ["test"]', "",
+            "[custom_fields.priority]", 'label = "Priority"', 'type = "text"', "",
+        ]),
+        encoding="utf-8",
+    )
+    project = load_project_config(project_path)
+
+    rendered = render_project_template_pack_toml(
+        key="exported", name="Exported", description="d", project=project,
+    )
+    template = load_project_template_from_toml(rendered, source="test")
+
+    assert template.custom_fields["description"].type == "textarea"
+    assert template.custom_fields["description"].kinds == ["test"]
+    assert template.custom_fields["result"].kinds == ["test"]
+    assert template.custom_fields["priority"].kinds == []
+    assert "kinds = []" not in rendered  # a field for all kinds writes no `kinds` line
+
+
+def test_a_template_field_cannot_name_a_kind_the_template_lacks():
+    text = "\n".join([
+        'key = "bad"', 'name = "Bad"', "",
+        "[[kinds]]", 'key = "feature"', 'label = "Feature"', 'prefix = "FEAT"', "",
+        "[[statuses]]", 'key = "open"', 'label = "Open"', "",
+        "[custom_fields.result]", 'label = "Result"', 'kinds = ["test"]', "",
+    ])
+    with pytest.raises(ConfigError, match="unknown kind 'test'"):
+        load_project_template_from_toml(text, source="test")
+
+
 def test_builtin_templates_include_custom_field_presets():
     templates = {template.key: template for template in list_project_templates()}
 

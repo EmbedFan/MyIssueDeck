@@ -1354,6 +1354,7 @@ def _parse_custom_field_assignments(
     options: list[str] | None,
     *,
     require_required: bool,
+    kind: str | None = None,
 ) -> dict[str, object]:
     from issuedeck.core.errors import InvalidCustomField
     from issuedeck.features.items.custom_fields import (
@@ -1363,7 +1364,7 @@ def _parse_custom_field_assignments(
 
     raw_values = _parse_key_value_options(options, "custom field")
     if require_required:
-        return normalize_custom_fields(project, raw_values)
+        return normalize_custom_fields(project, raw_values, kind=kind)
 
     unknown = sorted(set(raw_values) - set(project.custom_fields))
     if unknown:
@@ -2132,6 +2133,7 @@ async def _cmd_create_item(
             project,
             custom_field_options,
             require_required=True,
+            kind=item_kind,
         )
         external_links = _parse_external_link_options(external_link_options)
         req = CreateItemRequest(

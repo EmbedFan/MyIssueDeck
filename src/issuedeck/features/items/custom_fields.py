@@ -46,13 +46,31 @@ def normalize_custom_fields(
     incoming: dict[str, object],
     *,
     existing: dict[str, object] | None = None,
+    kind: str | None = None,
 ) -> dict[str, object]:
+    """Validate and merge the custom field values of an item.
+
+    ``kind`` is the kind of the item (FEAT-0015). A field that names kinds applies only to
+    those: a value for it on another kind is refused, and its default and its required rule
+    count only there. Values already stored for a field that does not apply are kept, so
+    nothing is lost when the kind of an item changes. ``kind=None`` (kind not known) treats
+    every field as applicable, as before.
+    """
     fields = project_cfg.custom_fields
     unknown = sorted(set(incoming) - set(fields))
     if unknown:
         raise InvalidCustomField(
             f"unknown custom field(s): {', '.join(unknown)}",
             details={"project_key": project_cfg.key, "fields": unknown},
+        )
+    wrong_kind = sorted(
+        key for key in incoming
+        if not fields[key].applies_to_kind(kind) and _has_incoming_value(fields[key], incoming[key])
+    )
+    if wrong_kind:
+        raise InvalidCustomField(
+            f"custom field(s) not available for kind '{kind}': {', '.join(wrong_kind)}",
+            details={"project_key": project_cfg.key, "fields": wrong_kind, "kind": kind},
         )
 
     result = {
@@ -61,6 +79,8 @@ def normalize_custom_fields(
         if key in fields
     }
     for key, cfg in fields.items():
+        if not cfg.applies_to_kind(kind):
+            continue
         if key not in incoming:
             if existing is None and cfg.type == "checkbox" and cfg.default is None:
                 result[key] = False
@@ -75,13 +95,15 @@ def normalize_custom_fields(
         # Defaults apply only when an item is created, so an existing item's
         # value can still be cleared later.
         for key, cfg in fields.items():
-            if cfg.default is not None and key not in result:
+            if cfg.applies_to_kind(kind) and cfg.default is not None and key not in result:
                 result[key] = cfg.default
 
     missing = [
         key
         for key, cfg in fields.items()
-        if cfg.required and not has_custom_field_value(result.get(key))
+        if cfg.applies_to_kind(kind)
+        and cfg.required
+        and not has_custom_field_value(result.get(key))
     ]
     if missing:
         raise InvalidCustomField(
@@ -89,6 +111,13 @@ def normalize_custom_fields(
             details={"project_key": project_cfg.key, "fields": missing},
         )
     return result
+
+
+def _has_incoming_value(cfg, raw: object) -> bool:
+    """A value that is really set (an empty value or ``None`` clears a field and is harmless)."""
+    if cfg.type == "checkbox":
+        return coerce_bool(raw)
+    return raw is not None and str(raw).strip() != ""
 
 
 def normalize_custom_field_filters(
@@ -154,6 +183,9 @@ def normalize_custom_field_value(
     value = str(raw).strip()
     if not value:
         return None
+    if cfg.type == "textarea":
+        # A browser sends line breaks as CR LF; keep one form so exports and diffs are stable.
+        return value.replace("\r\n", "\n").replace("\r", "\n")
     if cfg.type == "number":
         try:
             return float(value) if "." in value else int(value)

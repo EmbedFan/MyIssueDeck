@@ -160,7 +160,9 @@ class ItemService:
             self._registry.validate_branch(project_key, b)
 
         status = next(iter(project_cfg.statuses.keys()))
-        custom_fields = normalize_custom_fields(project_cfg, req.custom_fields)
+        custom_fields = normalize_custom_fields(
+            project_cfg, req.custom_fields, kind=req.kind,
+        )
 
         local_id = await self._repo.next_local_id(
             project_key, kind=req.kind,
@@ -215,6 +217,7 @@ class ItemService:
                     project_cfg,
                     req.custom_fields,
                     existing=custom_fields_from_json(item.custom_fields_json),
+                    kind=item.kind,
                 )
             )
 
@@ -344,6 +347,7 @@ class ItemService:
                             project_cfg,
                             req.custom_fields,
                             existing=custom_fields_from_json(item.custom_fields_json),
+                            kind=req.kind or item.kind,
                         )
                     )
                 await self._repo.update_item_fields(

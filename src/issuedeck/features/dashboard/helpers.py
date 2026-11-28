@@ -114,6 +114,17 @@ KIND_COLORS: dict[str, dict[str, str]] = {
         "text": "text-sky-700 dark:text-sky-300",
         "border": "border-sky-500 dark:border-sky-400",
     },
+    # FEAT-0015: Issue is blue and Test is yellow (the Tailwind palette).
+    "issue": {
+        "bg": "bg-blue-50 dark:bg-blue-950/40",
+        "text": "text-blue-700 dark:text-blue-300",
+        "border": "border-blue-600 dark:border-blue-400",
+    },
+    "test": {
+        "bg": "bg-yellow-50 dark:bg-yellow-950/30",
+        "text": "text-yellow-800 dark:text-yellow-300",
+        "border": "border-yellow-500 dark:border-yellow-400",
+    },
 }
 _DEFAULT_KIND_COLOR = {
     "bg": "bg-gray-100 dark:bg-gray-800",

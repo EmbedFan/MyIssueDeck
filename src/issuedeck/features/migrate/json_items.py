@@ -295,7 +295,7 @@ async def import_json_items(
         )
         if was_mapped:
             report.status_mapped += 1
-        row_custom_fields = normalize_custom_fields(project, row.custom_fields)
+        row_custom_fields = normalize_custom_fields(project, row.custom_fields, kind=row_kind)
         prepared.append((row, row_kind, row_status, row_branches, row_custom_fields))
 
     if dry_run:

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from issuedeck.core.config import BranchConfig, KindConfig, StatusConfig
+from issuedeck.core.config import BranchConfig, CustomFieldConfig, KindConfig, StatusConfig
 
 
 class ProjectSummary(BaseModel):
@@ -32,3 +32,5 @@ class ProjectDetail(BaseModel):
     kinds: dict[str, KindConfig]
     statuses: dict[str, StatusConfig]
     branches: list[BranchConfig]
+    #: The custom fields with their type, options, default and the kinds they belong to.
+    custom_fields: dict[str, CustomFieldConfig] = Field(default_factory=dict)

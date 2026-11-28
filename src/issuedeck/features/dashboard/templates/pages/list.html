@@ -344,7 +344,7 @@
                          value="{{ field_controls.exact }}"
                          class="w-full rounded-md border-ledger-line dark:border-ledger-darkLine bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 focus:border-primary-500 focus:ring-primary-500">
                 {% endif %}
-                {% if field_cfg.type in ["text", "url", "number"] %}
+                {% if field_cfg.type in ["text", "textarea", "url", "number"] %}
                   <select name="custom_field_presence__{{ field_key }}"
                           aria-label="{{ field_cfg.label }} {{ t('custom_fields.presence') }}"
                           class="mt-2 w-full rounded-md border-ledger-line dark:border-ledger-darkLine bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 focus:border-primary-500 focus:ring-primary-500">

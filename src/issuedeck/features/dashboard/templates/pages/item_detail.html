@@ -209,9 +209,10 @@
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 px-5 py-4">
       {% for field_key, field_cfg in project.custom_fields.items() %}
-        {% if field_key in item.custom_fields %}
+        {# A field that names kinds (FEAT-0015) is shown for items of those kinds only. #}
+        {% if field_key in item.custom_fields and (not field_cfg.kinds or item.kind in field_cfg.kinds) %}
           {% set field_value = item.custom_fields.get(field_key) %}
-          <div>
+          <div{% if field_cfg.type == 'textarea' %} class="sm:col-span-2"{% endif %}>
             <div class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               {{ field_cfg.label }}
             </div>
@@ -222,6 +223,10 @@
                 <a href="{{ field_value }}" target="_blank" rel="noreferrer" class="text-primary-700 dark:text-primary-300 hover:underline">
                   {{ field_value }}
                 </a>
+              {% elif field_cfg.type == 'textarea' %}
+                {# Multi-line text, shown as Markdown like the body (rendered by renderBody). #}
+                <script type="application/json" class="md-field-source">{{ field_value | tojson }}</script>
+                <div class="md-content md-field"></div>
               {% else %}
                 {{ field_value }}
               {% endif %}
@@ -860,6 +865,13 @@ function renderBody() {
   if (sourceEl && renderEl) {
     renderEl.innerHTML = window.renderMarkdown(JSON.parse(sourceEl.textContent), {{ project_key | tojson }});
   }
+  // The multi-line custom fields (type textarea) are Markdown too.
+  document.querySelectorAll('script.md-field-source').forEach(function (source) {
+    var target = source.nextElementSibling;
+    if (target && target.classList.contains('md-field')) {
+      target.innerHTML = window.renderMarkdown(JSON.parse(source.textContent), {{ project_key | tojson }});
+    }
+  });
 }
 document.addEventListener('DOMContentLoaded', renderBody);
 // After a live update the content region is new HTML: render the Markdown again.

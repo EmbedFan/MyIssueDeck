@@ -81,3 +81,12 @@ async def test_list_projects_includes_item_count(client):
     counts = {p["key"]: p["item_count"] for p in r.json()["projects"]}
     assert counts["a"] == 1
     assert counts["b"] == 0
+
+
+async def test_project_detail_lists_the_custom_fields_with_their_kinds(client):
+    """FEAT-0015: an agent can see which fields exist and which kinds they belong to."""
+    r = await client.get("/api/v1/projects/a")
+    assert r.status_code == 200
+    fields = r.json()["custom_fields"]
+    assert fields["estimated_time"]["type"] == "number"
+    assert fields["estimated_time"]["kinds"] == []

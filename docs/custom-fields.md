@@ -34,7 +34,9 @@ numbers, `-`, or `_`.
 
 Supported field types:
 
-- `text`
+- `text`: a single line of text
+- `textarea`: several lines of text (Markdown); the dashboard shows a text area and renders
+  the text on the item page, and the item cards leave it out
 - `number`
 - `checkbox`
 - `select`
@@ -42,6 +44,45 @@ Supported field types:
 
 `select` fields must define `options`. Required fields must be present when an
 item is created or updated through the API.
+
+## Fields for some kinds only
+
+A field normally belongs to every item of the project. Add `kinds` to make it belong to
+the listed kinds only, for example the fields of a `test` kind:
+
+```toml
+[kinds.test]
+label = "Test"
+prefix = "TEST"
+
+[custom_fields.description]
+label = "Description"
+type = "textarea"
+kinds = ["test"]
+
+[custom_fields.result]
+label = "Result"
+type = "select"
+options = ["Not tested", "Successful", "Partly successful", "Failed"]
+default = "Not tested"
+kinds = ["test"]
+```
+
+For a field with `kinds`:
+
+- every kind in the list must be a kind of the project;
+- the default and the `required` rule apply only to items of those kinds;
+- a value for it on an item of another kind is refused with `invalid_custom_field`
+  (an empty value is ignored);
+- the dashboard shows it only for those kinds (on the create form it follows the selected
+  kind) and the item page hides it for other kinds;
+- a value that is already stored is never deleted, for example when the kind of an item is
+  changed, it is only not shown;
+- `GET /api/v1/projects/<key>` (and the MCP tool `get_project_config`) list the fields with
+  their `kinds`.
+
+A field without `kinds` behaves exactly as before. An older version of IssueDeck ignores
+the `kinds` setting (the field then belongs to every kind) and refuses the type `textarea`.
 
 ## API
 

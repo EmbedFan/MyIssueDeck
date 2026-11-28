@@ -477,6 +477,12 @@ class ProjectTemplateFile(BaseModel):
         for kind in self.ship_exempt_kinds:
             if kind not in kind_keys:
                 raise ValueError(f"ship_exempt_kinds references unknown kind '{kind}'")
+        for field_key, field_cfg in self.custom_fields.items():
+            for kind in field_cfg.kinds:
+                if kind not in kind_keys:
+                    raise ValueError(
+                        f"custom field '{field_key}' references unknown kind '{kind}'"
+                    )
         if any(status.requires_ship for status in self.statuses) and not self.branches:
             raise ValueError("requires_ship statuses need at least one branch")
         return self
@@ -704,6 +710,8 @@ def render_project_toml(
             lines.append(f"options = {_toml_array(tuple(cfg.options))}")
         if cfg.default is not None:
             lines.append(f"default = {json.dumps(cfg.default, ensure_ascii=False)}")
+        if cfg.kinds:
+            lines.append(f"kinds = {_toml_array(tuple(cfg.kinds))}")
         lines.append("")
 
     return "\n".join(lines)
@@ -741,6 +749,8 @@ def render_project_template_pack_toml(
             lines.append(f"options = {_toml_array(tuple(cfg.options))}")
         if cfg.default is not None:
             lines.append(f"default = {json.dumps(cfg.default, ensure_ascii=False)}")
+        if cfg.kinds:
+            lines.append(f"kinds = {_toml_array(tuple(cfg.kinds))}")
         lines.append("")
 
     for kind_key, cfg in project.kinds.items():

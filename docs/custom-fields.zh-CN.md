@@ -32,13 +32,47 @@ type = "url"
 
 支持的字段类型：
 
-- `text`
+- `text`：单行文本
+- `textarea`：多行文本（Markdown）；Dashboard 显示文本框，并在事项页渲染文本，事项卡片不显示它
 - `number`
 - `checkbox`
 - `select`
 - `url`
 
 `select` 字段必须定义 `options`。通过 API 创建或更新事项时，必填字段必须有值。
+
+## 仅用于部分类型的字段
+
+字段默认属于项目的所有事项。加上 `kinds` 后，字段只属于列出的类型，例如 `test` 类型的字段：
+
+```toml
+[kinds.test]
+label = "Test"
+prefix = "TEST"
+
+[custom_fields.description]
+label = "Description"
+type = "textarea"
+kinds = ["test"]
+
+[custom_fields.result]
+label = "Result"
+type = "select"
+options = ["Not tested", "Successful", "Partly successful", "Failed"]
+default = "Not tested"
+kinds = ["test"]
+```
+
+带 `kinds` 的字段：
+
+- 列表中的每个类型都必须是项目已有的类型；
+- 默认值和 `required` 只对这些类型的事项生效；
+- 其他类型的事项如果提交了非空值，会返回 `invalid_custom_field`（空值会被忽略）；
+- Dashboard 只为这些类型显示该字段（创建表单随所选类型变化），事项页对其他类型隐藏它；
+- 已保存的值不会被删除（例如事项类型被修改时），只是不再显示；
+- `GET /api/v1/projects/<key>`（以及 MCP 工具 `get_project_config`）会列出字段及其 `kinds`。
+
+不带 `kinds` 的字段行为与以前完全相同。旧版本 IssueDeck 会忽略 `kinds`（字段属于所有类型），并拒绝 `textarea` 类型。
 
 ## API
 
