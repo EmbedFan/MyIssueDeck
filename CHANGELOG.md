@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-11-28
+
 ### Fixed
 
 - BUG-0001: a GitHub import into an existing project did not bring in the items that were changed on
@@ -20,6 +22,9 @@ versioning once public releases begin.
 
 ### Changed
 
+- Behaviour change: an update import from GitHub now takes the repository's version of an item that
+  is newer than the project's (conflict policy `newer`) unless `--conflict keep` (or the selector
+  "Keep the project's version") is chosen. Earlier versions kept the project's version by default.
 - `scripts/update_test_copy.py` (TASK-0005): when Windows refuses to rename the installed folder to
   the new version (another program, such as Explorer, a terminal or an editor, has it open), the
   update now goes on in place under the old folder name and says so, instead of stopping with an
