@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-11-28
+
 ### Changed
 
 - The editor of a Test item (kind key `test`), IS-0015: there is no Content field, and
