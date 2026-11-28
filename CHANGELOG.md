@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-28
+
 ### Added
 
 - Looking for a newer release and updating an installed copy from the dashboard, FEAT-0014. An
