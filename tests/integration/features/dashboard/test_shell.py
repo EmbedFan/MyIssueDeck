@@ -404,19 +404,25 @@ async def _create_item(client, title="Quick save"):
     return response.headers["location"].rsplit("/", 1)[1]
 
 
-async def test_edit_page_offers_ctrl_s_and_the_create_page_does_not(shell):
-    """IS-0012: Ctrl-S is wired on the edit page only."""
+async def test_ctrl_s_is_wired_on_both_pages_but_saves_in_place_only_on_the_edit_page(shell):
+    """IS-0012: the edit page saves in the background. BUG-0004: the create page binds Ctrl-S
+    too (so the browser's "Save as" never opens) and runs the Create button's path."""
     client, _app, _tmp = shell
     local_id = await _create_item(client)
 
     edit = await client.get(f"/dashboard/example/items/{local_id}/edit")
     create = await client.get("/dashboard/example/items-new")
 
-    assert "@keydown.ctrl.s.window.prevent" in edit.text
-    assert "@keydown.meta.s.window.prevent" in edit.text
+    for key in ("ctrl", "meta"):
+        assert f'@keydown.{key}.s.window.prevent="quickSave()"' in edit.text
+        assert f'@keydown.{key}.s.window.prevent="createSave()"' in create.text
+        assert f'@keydown.{key}.s.window.prevent="quickSave()"' not in create.text
+        assert f'@keydown.{key}.s.window.prevent="createSave()"' not in edit.text
     assert "data-save-status" in edit.text
-    assert "@keydown.ctrl.s" not in create.text
     assert "data-save-status" not in create.text
+    # the create handler validates, guards against a second press and submits the form
+    assert "createSave()" in create.text and "form.reportValidity()" in create.text
+    assert "form.requestSubmit()" in create.text
 
 
 async def test_ctrl_s_save_returns_json_and_keeps_the_editor_open(shell):

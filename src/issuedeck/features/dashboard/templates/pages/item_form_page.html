@@ -27,8 +27,10 @@
     <form method="post"
           action="{% if mode == 'edit' %}/dashboard/{{ project_key }}/items/{{ item.local_id }}/edit{% else %}/dashboard/{{ project_key }}/items-new{% endif %}"
           class="p-5 space-y-6"
-          {% if mode == 'edit' %}@keydown.ctrl.s.window.prevent="quickSave()"
-          @keydown.meta.s.window.prevent="quickSave()"{% endif %}
+          {# Ctrl-S (Cmd-S) never reaches the browser's "Save as". Edit page: save in place (IS-0012).
+             Create page (BUG-0004): the same as the Create button, with the form validation. #}
+          @keydown.ctrl.s.window.prevent="{% if mode == 'edit' %}quickSave(){% else %}createSave(){% endif %}"
+          @keydown.meta.s.window.prevent="{% if mode == 'edit' %}quickSave(){% else %}createSave(){% endif %}"
           {# Single-quoted attribute: tojson escapes ' but not ", so a double-quoted
              attribute would end at the first quote in the item body. #}
           x-data='{
@@ -71,6 +73,14 @@
               } finally {
                 this.saving = false;
               }
+            },
+            // BUG-0004: Ctrl-S on the create page = the Create button (validated, sent once).
+            createSave() {
+              if (this.saving) return;
+              const form = this.$root;
+              if (!form.reportValidity()) return;
+              this.saving = true;
+              form.requestSubmit();
             },
             bodyText: {{ (item.body if item and item.body else "") | tojson }},
             get renderedBody() {

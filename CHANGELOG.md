@@ -7,6 +7,13 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Fixed
+
+- Ctrl-S (Cmd-S on macOS) on the page that creates an item no longer opens the browser's "Save as"
+  dialog (BUG-0004). It now does what the **Create** button does: the form is checked first (a
+  missing required field is shown, nothing is sent) and sent once, even if the keys are pressed
+  twice. The edit page is unchanged: it still saves in the background (IS-0012).
+
 ## [0.15.0] - 2026-11-28
 
 ### Added
