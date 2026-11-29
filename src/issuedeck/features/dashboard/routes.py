@@ -284,6 +284,32 @@ def _update_result(request: Request) -> dict | None:
     return service.unseen_result() if service is not None else None
 
 
+def _version_tip(request: Request, t) -> str:
+    """The tooltip of the version box: the version and what the last update check found
+    (IS-0017). Reads the stored result only; it never asks GitHub."""
+    from issuedeck import __version__
+
+    service = getattr(request.app.state, "update_service", None)
+    if service is None or not service.is_installed_copy():
+        return t("tip.version_dev", version=__version__)
+    state = service.state()
+    checked = state.get("checked_at")
+    if not checked:
+        return t("tip.version_never", version=__version__)
+    try:
+        when = datetime.fromisoformat(checked).strftime("%Y-%m-%d %H:%M")
+    except (TypeError, ValueError):
+        when = str(checked)
+    if state.get("error"):
+        return t("tip.version_error", version=__version__, when=when)
+    if state.get("newer") and state.get("latest"):
+        return t(
+            "tip.version_newer", version=__version__, when=when,
+            latest=state["latest"].get("version", ""),
+        )
+    return t("tip.version_ok", version=__version__, when=when)
+
+
 def _ctx(request: Request, project_key: str | None = None, **extra):
     """Build common template context."""
     registry = request.app.state.registry
@@ -308,6 +334,7 @@ def _ctx(request: Request, project_key: str | None = None, **extra):
         "nav_settings": appearance.get("navigation", DEFAULT_SETTINGS["navigation"]),
         "update_banner": _update_banner(request),
         "update_result": _update_result(request),
+        "version_tip": _version_tip(request, t),
         "t": t,
         "kind_color": kind_color,
         "status_color": status_color,
@@ -1353,7 +1380,7 @@ async def project_overview(project_key: str, request: Request):
     kind_chart = {
         "labels": [kind_label(k, project) for k in project.kinds],
         "data": [kind_counts.get(k, 0) for k in project.kinds],
-        "colors": [_chart_color(k, "kind") for k in project.kinds],
+        "colors": _chart_kind_colors(list(project.kinds)),
     }
 
     time_chart = {
@@ -1924,6 +1951,28 @@ async def data_import_submit(
 # ---------------------------------------------------------------------------
 # Kanban
 # ---------------------------------------------------------------------------
+
+@router.get("/{project_key}/counts")
+async def project_counts(project_key: str, request: Request):
+    """The numbers for the tooltip of the project name (IS-0017): all items and the items that
+    are being worked on (status ``in_progress``; a project without that status counts every
+    status that is not terminal)."""
+    registry = request.app.state.registry
+    project = registry.project(project_key)  # 404 if missing
+    session = request.app.state.session_factory()
+    try:
+        status_counts = await count_by_field(session, project_key, "status")
+        total = await total_count(session, project_key)
+    finally:
+        await session.close()
+    if "in_progress" in project.statuses:
+        working = status_counts.get("in_progress", 0)
+    else:
+        working = sum(
+            status_counts.get(key, 0) for key, cfg in project.statuses.items() if not cfg.terminal
+        )
+    return JSONResponse({"total": total, "working": working}, headers={"Cache-Control": "no-store"})
+
 
 @router.get("/{project_key}/kanban")
 async def kanban_board(project_key: str, request: Request):
@@ -2825,18 +2874,33 @@ _CHART_STATUS_COLORS = {
     "wontfix": "#687076",
 }
 
+# IS-0017: one distinct color per kind, each at least 3:1 against a white and a dark panel, and
+# in the family of the kind's badge (``KIND_COLORS`` in ``helpers.py``). Issue is blue and Test
+# is yellow, as in the badges.
 _CHART_KIND_COLORS = {
     "feature": "#0f766e",
-    "bug": "#b42318",
+    "bug": "#dc2626",
     "improvement": "#15803d",
-    "research": "#4d7c0f",
-    "breaking": "#b45309",
-    "infra": "#687076",
-    "note": "#2563eb",
+    "research": "#65a30d",
+    "breaking": "#ea580c",
+    "infra": "#6b7280",
+    "note": "#0891b2",
+    "issue": "#2563eb",
+    "test": "#b58500",
 }
+
+# Kinds that have no color of their own (a project can define any kind) take the next unused
+# color of this list, in the order of the project's kinds, so that two kinds of one project
+# never look the same (until the list is used up).
+_CHART_KIND_FALLBACK = ("#7c3aed", "#db2777", "#6366f1", "#c026d3", "#0284c7")
+
+
+def _chart_kind_colors(keys: list[str]) -> list[str]:
+    fallback = iter(_CHART_KIND_FALLBACK * ((len(keys) // len(_CHART_KIND_FALLBACK)) + 1))
+    return [_CHART_KIND_COLORS.get(key) or next(fallback) for key in keys]
 
 
 def _chart_color(key: str, category: str) -> str:
     if category == "status":
         return _CHART_STATUS_COLORS.get(key, "#6b7280")
-    return _CHART_KIND_COLORS.get(key, "#6b7280")
+    return _chart_kind_colors([key])[0]

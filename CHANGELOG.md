@@ -7,6 +7,26 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Added
+
+- Tooltips (IS-0017). The version box shows the version and when the last update check was made
+  and what it found; the project name shows its full name with the number of all items and of the
+  items in progress (`GET /dashboard/<project>/counts`); every entry of the left menu, the header
+  buttons (menu, search, theme, project switch) and every control that has no visible text now
+  has a short tooltip, in English, Hungarian and Chinese. A test fails when a template gets a
+  control without text and without a tooltip.
+- **F1** opens the application help in its own tab (a second press reuses it) and never the
+  browser's help, also while typing.
+- The help describes **Live updates** (how they work, the indicator and every setting with its
+  range and default) and **Updating MyIssueDeck** (the check, the banner, Update, backups and
+  every setting of Settings > Updates), and lists F1 among the shortcuts.
+
+### Changed
+
+- The colors of the "Kind distribution" chart: every kind has its own color, in the family of its
+  badge (Issue blue, Test yellow); a kind without a color of its own (such as Task) no longer
+  falls back to the same gray, and the colors are readable on the light and the dark panel.
+
 ### Fixed
 
 - Ctrl-S (Cmd-S on macOS) on the page that creates an item no longer opens the browser's "Save as"

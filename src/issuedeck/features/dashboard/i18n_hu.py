@@ -140,6 +140,43 @@ MESSAGES_HU: dict[str, str] = {
     "settings.navigation.show": "Megjelenítés a bal oldali panelen:",
     "language.apply": "Alkalmaz",
     "nav.help": "Súgó",
+    "tip.version_dev": (
+        "{version} verzió. Ez a példány nem telepített példány, ezért soha nem keres "
+        "frissítést."
+    ),
+    "tip.version_never": (
+        "{version} verzió. Még nem volt frissítésellenőrzés; lásd: Beállítások > Frissítések."
+    ),
+    "tip.version_ok": "{version} verzió. Utolsó frissítésellenőrzés: {when}. Ez a legújabb kiadás.",
+    "tip.version_newer": (
+        "{version} verzió. Utolsó frissítésellenőrzés: {when}. Elérhető a(z) {latest} verzió."
+    ),
+    "tip.version_error": (
+        "{version} verzió. Az utolsó frissítésellenőrzés ({when}) sikertelen volt; lásd: "
+        "Beállítások > Frissítések."
+    ),
+    "tip.project_counts": "{name}: {total} elem, ebből {working} folyamatban",
+    "tip.nav_overview": "A projekt diagramjai és összesítései",
+    "tip.nav_kanban": "Tábla, állapotonként egy oszloppal",
+    "tip.nav_list": "Az összes elem táblázata szűréssel és rendezéssel",
+    "tip.nav_search": "Elemek keresése szavak, mezők vagy összetett lekérdezés alapján",
+    "tip.nav_images": "A projekthez feltöltött képek",
+    "tip.nav_documents": "A projekt dokumentumai (hosszabb szövegek)",
+    "tip.nav_import_github": "Hibajegyek importálása GitHub-tárolóból",
+    "tip.nav_import_history": "Mi lett importálva, mikor és honnan",
+    "tip.nav_import_files": "Elemek importálása CSV-, JSON- vagy Markdown-fájlból",
+    "tip.nav_settings": "Megjelenés, navigáció, GitHub, frissítések és egyéb beállítások",
+    "tip.nav_create": "Új elem létrehozása ebben a projektben",
+    "tip.nav_new_project": "Új projekt létrehozása",
+    "tip.nav_open_project": "A(z) {name} projekt megnyitása",
+    "tip.nav_help": "A súgó megnyitása (F1)",
+    "tip.toggle_sidebar": "A bal oldali menü megjelenítése vagy elrejtése",
+    "tip.search_mobile": "Keresés a projekt elemei között",
+    "tip.theme": "Váltás a világos és a sötét téma között",
+    "tip.switch_project": "Váltás másik projektre vagy új létrehozása",
+    "tip.close": "Az ablak bezárása",
+    "tip.clear_search": "A keresőmező törlése",
+    "tip.open_image": "A(z) {name} kép megnyitása új lapon",
     "help.title": "Súgó",
     "help.print": "Nyomtatás",
     "help.version": "Verzió: {version}",

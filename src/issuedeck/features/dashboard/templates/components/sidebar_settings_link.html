@@ -1,5 +1,6 @@
 {# Settings menu item, shared by the project and no-project variants of the sidebar. #}
 <a href="/dashboard/settings"
+   title="{{ t('tip.nav_settings') }}"
    {% if active_page == 'settings' %}aria-current="page"{% endif %}
    class="flex items-center gap-3 px-3 py-2 text-sm rounded-md border-l-2 transition-colors
           {% if active_page == 'settings' %}

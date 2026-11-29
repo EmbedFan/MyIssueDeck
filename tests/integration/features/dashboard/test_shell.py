@@ -292,7 +292,8 @@ def test_the_help_lists_the_same_shortcuts_in_every_language():
     for lang in SUPPORTED_LANGS:
         table = source_path(lang).read_text(encoding="utf-8").split("{#shortcuts}")[1]
         rows = [line for line in table.splitlines() if line.startswith("| `")]
-        assert len(rows) == 8, lang
+        assert len(rows) == 9, lang  # F1 (IS-0017) and the eight others
+        assert rows[0].startswith("| `F1`"), lang
 
 
 def test_the_generator_is_strict_and_never_passes_raw_html():
@@ -390,7 +391,8 @@ async def test_sidebar_shows_the_software_version(shell):
     page = await client.get("/dashboard/example/list")
 
     assert page.status_code == 200
-    box = page.text.split("data-app-version>")[1].split("</span>")[0]
+    # the span has a title (IS-0017), so the attribute is not the last one of the tag
+    box = re.search(r"data-app-version[^>]*>(.*?)</span>", page.text, re.S).group(1)
     assert box.strip() == f"V{__version__}"
 
 

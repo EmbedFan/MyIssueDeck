@@ -42,7 +42,29 @@ A MyIssueDeck egy helyi hibakövető emberek és MI-alapú programozó ügynök�
 ## MI-ügynökök, munkamenetek és élő frissítések {#agents}
 
 - Az ügynök egy elemen **munkamenetet** indít céllal, haladási megjegyzéseket fűz hozzá, és összegzéssel lezárja. A munkamenetek az Áttekintésen, az elemen és a tábla kisalkalmazásában láthatók.
-- **Élő frissítések:** a megnyitott oldalak követik a máshol végzett módosításokat. A felső sávi jelző mutatja, hogy az oldal naprakész-e. A szerkesztés alatt álló űrlapot soha nem írja felül; helyette értesítés kínálja a módosítást. A működést a Beállításokban adhatja meg.
+- **Élő frissítések:** a megnyitott oldalak követik a máshol végzett módosításokat. A felső sávi jelző mutatja, hogy az oldal naprakész-e. A szerkesztés alatt álló űrlapot soha nem írja felül; helyette értesítés kínálja a módosítást. A működést a Beállításokban adhatja meg. Részletek: [Élő frissítések](#live-updates).
+
+## Élő frissítések {#live-updates}
+
+A megnyitott oldalak újratöltés nélkül követik az ügynökök, az API, az importok vagy egy másik böngészőlap által végzett módosításokat.
+
+- **Működés:** az oldal kapcsolatot tart a kiszolgálóval. Ha valami változik, a kiszolgáló jelzi, és az oldal frissíti a megváltozott részt; a módosított bejegyzések néhány másodpercig ki vannak emelve. Ha a kapcsolat nem lehetséges vagy megszakad, az oldal helyette meghatározott időközönként frissíti magát, a böngésző pedig magától újracsatlakozik.
+- **A jelző** a felső sávban *Kapcsolódás...*, *Élő* vagy *Nincs kapcsolat: időszakos frissítés* állapotot mutat. Ráhúzva a szöveg is megjelenik.
+- **A szerkesztés biztonságos:** a szerkesztés alatt álló űrlapot soha nem írja felül. Alapértelmezés szerint értesítés kínálja a módosítást; beállítható, hogy a módosítás csak a mentés után lépjen életbe.
+
+Hol állítható: **Beállítások**, **Élő frissítés** szakasz. Az **E beállítások visszaállítása az alapértelmezettre** gomb a táblázat szerinti állapotot állítja vissza.
+
+| Beállítás | Értékek | Alapérték | Mit csinál |
+| --- | --- | --- | --- |
+| A változások élő követése | be / ki | be | A főkapcsoló. Kikapcsolva egy oldal sem követi a változásokat; újratöltés kell hozzájuk. |
+| Az élő frissítést követő nézetek | Kanban tábla, Lista, Áttekintés, Elemoldal (egyenként be / ki) | mind be | Csak a bekapcsolt nézetek frissülnek maguktól. |
+| Követett események | Elemek változásai, Munkamenetek, Tevékenységi bejegyzések (egyenként be / ki) | mind be | Csak ezek a változásfajták okoznak frissítést. |
+| Tartalék frissítési időköz | 5–300 másodperc | 30 | Milyen gyakran frissül az oldal, ha az élő kapcsolat nem érhető el. |
+| A módosított bejegyzések kiemelése | 0–30 másodperc (0 = nincs kiemelés) | 3 | Meddig marad megjelölve a módosított bejegyzés. |
+| Ha a szerkesztett nézet megváltozik | Értesítés megjelenítése / Alkalmazás mentés után | Értesítés megjelenítése | *Értesítés megjelenítése*: üzenet kínálja a módosítást, a beírt szöveg változatlan marad. *Alkalmazás mentés után*: a módosítás a mentés után lép életbe. |
+| A kapcsolat jelzőjének megjelenítése | be / ki | be | Megjeleníti vagy elrejti a jelzőt a felső sávban. |
+
+Példa: lassú hálózaton állítsa a tartalék időközt 120 másodpercre; ha csak a táblán akarja követni az ügynök munkáját, kapcsolja ki a *Kanban tábla* kivételével az összes nézetet.
 
 ## Beállítások {#settings}
 
@@ -62,12 +84,33 @@ A MyIssueDeck egy helyi hibakövető emberek és MI-alapú programozó ügynök�
 - **GitHub-tároló:** a *GitHub* oldal egy projektet egyszerű fájlokként exportál egy tárolóba, exportonként egy committal, és onnan vissza is importál. Előbb hozzon létre egy privát tárolót, és a tartalmához olvasási és írási joggal rendelkező tokent tegyen a Beállításokban megadott környezeti változóba (alapértelmezés: `GITHUB_PAT`). Az oldal munka közben minden lépést megmutat, és nem töltődik újra.
 - Ugyanezek a funkciók a parancssorban is megvannak: `issuedeck export-audit-bundle`, `import-audit-bundle`, `github-test`, `github-list`, `github-export`, `github-import`.
 
+## A MyIssueDeck frissítése {#updating}
+
+A **telepített példány** (a telepítő által készített, `install.json` fájlt tartalmazó mappa) a vezérlőpultból új kiadást kereshet és telepíthet. **Soha nem frissít magától.** Fejlesztői példánynak, Dockeres vagy pip-es telepítésnek soha nem ajánl frissítést.
+
+- **Keresés:** induláskor, majd néhány óránként (és a Beállítások > Frissítések oldalon az **Ellenőrzés most** gombra) a kiszolgáló beolvassa a tárhely legújabb kiadását a GitHubról. Csak olvas. A hálózat hiánya nem hiba: az eredmény a Beállításokban látható.
+- **A verziódoboz** a bal panel tetején a verziót mutatja; ráhúzva látszik, mikor volt az utolsó ellenőrzés és mit talált.
+- **Új kiadást** akkor ajánl, ha a telepítőfájlok csatolva vannak a kiadáshoz. A rendszergazdák ilyenkor szalagot látnak **Frissítés** gombbal (és **Kiadási jegyzet**, illetve az adott verzióra **Elvetés** lehetőséggel).
+- **Frissítés most:** megerősítés után a telepítő letöltődik, miközben a régi verzió fut, ellenőrzi az SHA-256 ellenőrző összeget, biztonsági mentés készül az adatokról és a konfigurációról, majd az új verzió települ és elindul. Ha bármi hibázik, a régi verzió áll vissza. A régebbi verzióra való visszatérés kézi lépés; a mentések a Beállításokban láthatók.
+
+Hol állítható: **Beállítások**, **Frissítések** szakasz.
+
+| Beállítás | Értékek | Alapérték | Mit csinál |
+| --- | --- | --- | --- |
+| Tárhely | `tulajdonos/név` | `EmbedFan/MyIssueDeck` | Innen olvassa a kiadásokat. |
+| Automatikus ellenőrzés | be / ki | be | Kikapcsolva csak az **Ellenőrzés most** gombra ellenőriz. |
+| Ellenőrzések közötti órák | 1–168 | 24 | Milyen gyakran fut az automatikus ellenőrzés. |
+| Token változó | egy környezeti változó neve, vagy üres | üres | Csak privát tárhely kiadásainak olvasásához kell. Maga a token sosem jelenik meg és nem itt tárolódik. |
+| A telepítő könyvtárai | Csak akkor tölti le, ha a telepítőben nincsenek / Mindig letölti / Soha nem tölti le | Csak akkor tölti le, ha a telepítőben nincsenek | Letölti-e a telepítő a könyvtárakat a csomagindexből. Olyan Pythonhoz kell, amelyet a telepítőcsomag nem fed le. |
+| A telepítő környezete | `NÉV=érték` sorok | üres | A telepítőnek átadott változók, például ha a Windows alkalmazásvezérlés blokkol egy natív könyvtárat. Csak a `PIP_*`, `UV_*`, `DISABLE_SQLALCHEMY_CEXT*`, proxy- és tanúsítványváltozók engedélyezettek. |
+
 ## Billentyűparancsok {#shortcuts}
 
-A billentyűparancsok akkor működnek, ha a fókusz nem szövegmezőben van.
+A billentyűparancsok akkor működnek, ha a fókusz nem szövegmezőben van. Az **F1** mindenhol működik.
 
 | Billentyű | Művelet |
 | --- | --- |
+| `F1` | Megnyitja ezt a súgót saját lapon (a második lenyomás ugyanazt a lapot használja); a böngésző saját súgója nem nyílik meg |
 | `/` | A keresőre ugrik |
 | `n` | Új elem az aktuális projektben |
 | `f` | A lista szűrőinek megjelenítése vagy elrejtése |

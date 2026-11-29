@@ -504,6 +504,7 @@
           {% for image in item_images %}
             <li class="rounded-md border border-gray-200 dark:border-gray-800 overflow-hidden" data-linked-image="{{ image.id }}">
               <a href="/dashboard/{{ project_key }}/images/{{ image.id }}/file" target="_blank" rel="noopener"
+                 title="{{ t('tip.open_image', name=image.name) }}"
                  class="block bg-white border-b border-gray-200 dark:border-gray-800">
                 <img src="/dashboard/{{ project_key }}/images/{{ image.id }}/file"
                      alt="{{ image.name }}" loading="lazy" class="h-32 w-full object-contain p-2">
@@ -762,7 +763,8 @@
       {# Modal header #}
       <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-800">
         <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ t("ship.modal_title") }}</h3>
-        <button @click="shipOpen = false"
+        <button @click="shipOpen = false" type="button"
+                title="{{ t('tip.close') }}" aria-label="{{ t('tip.close') }}"
                 class="p-1.5 rounded-md text-gray-400 dark:text-gray-500
                        hover:text-gray-600 dark:hover:text-gray-300
                        hover:bg-gray-100 dark:hover:bg-gray-800

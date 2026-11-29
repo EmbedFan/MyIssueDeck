@@ -63,6 +63,7 @@
         <button x-show="hasValue"
                 x-cloak
                 type="button"
+                title="{{ t('tip.clear_search') }}" aria-label="{{ t('tip.clear_search') }}"
                 @click="
                   const input = document.querySelector('[name=q]');
                   input.value = '';

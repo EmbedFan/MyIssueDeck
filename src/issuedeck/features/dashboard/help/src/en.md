@@ -42,7 +42,29 @@ MyIssueDeck is a local issue tracker for people and AI coding agents. This page 
 ## AI agents, work sessions and live updates {#agents}
 
 - An agent starts a **work session** on an item with a goal, adds progress notes and finishes it with a summary. Sessions are shown on the Overview, on the item and in the board widget.
-- **Live updates:** open pages follow changes made elsewhere. The indicator in the top bar shows whether the page is up to date. A form you are editing is never overwritten; a notice offers the change instead. The behaviour is set in Settings.
+- **Live updates:** open pages follow changes made elsewhere. The indicator in the top bar shows whether the page is up to date. A form you are editing is never overwritten; a notice offers the change instead. The behaviour is set in Settings. More in [Live updates](#live-updates).
+
+## Live updates {#live-updates}
+
+Open pages follow changes made by agents, the API, imports or another browser tab, without a reload.
+
+- **How it works:** the page keeps a connection to the server. When something changes, the server says so and the page refreshes the changed part; changed entries are highlighted for a few seconds. If the connection is not possible or drops, the page refreshes itself at a fixed interval instead and the browser reconnects by itself.
+- **The indicator** in the top bar shows *Connecting...*, *Live* or *Offline: refreshing periodically*. Point at it for the text.
+- **Editing is safe:** a form you are editing is never overwritten. By default a notice offers the change; you can ask for the change to be applied after you have saved instead.
+
+Where to set it: **Settings**, section **Live updates**. **Reset these settings to the defaults** puts everything back as in the table.
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| Follow changes live | on / off | on | The main switch. Off: no page follows changes; reload to see them. |
+| Views that follow live updates | Kanban board, List, Overview, Item page (each on / off) | all on | Only the views that are on refresh by themselves. |
+| Events followed | Item changes, Work sessions, Activity entries (each on / off) | all on | Only these kinds of change cause a refresh. |
+| Fallback refresh interval | 5 to 300 seconds | 30 | How often a page refreshes when the live connection is not available. |
+| Highlight changed entries for | 0 to 30 seconds (0 = no highlight) | 3 | How long a changed entry stays marked. |
+| When the view being edited changes | Show a notice / Apply after saving | Show a notice | *Show a notice*: a message offers the change and your text stays as it is. *Apply after saving*: the change is applied once you have saved. |
+| Show the connection indicator | on / off | on | Shows or hides the indicator in the top bar. |
+
+Example: on a slow network, raise the fallback interval to 120 seconds; to watch an agent work on the board only, switch off every view except *Kanban board*.
 
 ## Settings {#settings}
 
@@ -62,12 +84,33 @@ MyIssueDeck is a local issue tracker for people and AI coding agents. This page 
 - **GitHub repository:** the *GitHub* page exports a project to a repository as plain files, one commit per export, and imports a project from it again. Create a private repository first and put a token with read and write access to its contents into the environment variable named in Settings (default `GITHUB_PAT`). The page shows each step while it works and does not reload.
 - The same functions exist on the command line: `issuedeck export-audit-bundle`, `import-audit-bundle`, `github-test`, `github-list`, `github-export`, `github-import`.
 
+## Updating MyIssueDeck {#updating}
+
+An **installed copy** (a folder made by the installer, with `install.json`) can look for a newer release and install it from the dashboard. It **never updates by itself**. A development instance, a Docker or a pip install is never offered an update.
+
+- **Looking:** at start and then every few hours (and when you press **Check now** in Settings > Updates) the server reads the latest release of the repository from GitHub. Read only. Offline is not an error: the result is shown in Settings.
+- **The version box** at the top of the left panel shows the version; point at it to see when the last check was made and what it found.
+- **A newer release** is offered when its installer files are attached to the release. Administrators then see a banner with **Update** (and **Release notes**, and **Dismiss** for that version).
+- **Update now:** after you confirm, the installer is downloaded while the old version keeps running, its SHA-256 checksum is checked, a backup of the data and configuration is made, and the new version is installed and started. If anything fails, the old version is restored. Going back to an older version is a manual step; the backups are listed in Settings.
+
+Where to set it: **Settings**, section **Updates**.
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| Repository | `owner/name` | `EmbedFan/MyIssueDeck` | Where releases are read from. |
+| Check automatically | on / off | on | Off: it only checks when you press **Check now**. |
+| Hours between checks | 1 to 168 | 24 | How often the automatic check runs. |
+| Token variable | name of an environment variable, or empty | empty | Only needed to read the releases of a private repository. The token itself is never shown or stored here. |
+| Libraries of the installer | Download only when the installer lacks them / Always download / Never download | Download only when the installer lacks them | Whether the installer fetches the libraries from the package index. Needed for a Python that the installer bundle does not cover. |
+| Installer environment | lines `NAME=value` | empty | Variables passed to the installer, for example where Windows application control blocks a native library. Only `PIP_*`, `UV_*`, `DISABLE_SQLALCHEMY_CEXT*`, proxy and certificate variables are allowed. |
+
 ## Keyboard shortcuts {#shortcuts}
 
-Shortcuts work when the focus is not in a text field.
+Shortcuts work when the focus is not in a text field. **F1** works everywhere.
 
 | Shortcut | Action |
 | --- | --- |
+| `F1` | Open this help in its own tab (a second press uses the same tab); the browser's own help does not open |
 | `/` | Focus the search |
 | `n` | New item in the current project |
 | `f` | Show or hide the filters on the list |

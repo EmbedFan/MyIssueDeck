@@ -69,6 +69,7 @@
             data-image-id="{{ image.id }}">
           {# A white box, because an SVG often has a transparent background. #}
           <a href="/dashboard/{{ project_key }}/images/{{ image.id }}/file" target="_blank" rel="noopener"
+             title="{{ t('tip.open_image', name=image.name) }}"
              class="block bg-white border-b border-ledger-line dark:border-ledger-darkLine">
             <img src="/dashboard/{{ project_key }}/images/{{ image.id }}/file"
                  alt="{{ image.name }}" loading="lazy"

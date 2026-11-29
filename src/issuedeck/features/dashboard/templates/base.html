@@ -59,6 +59,20 @@
       }
     });
 
+    // IS-0017: the tooltip of the project name shows the number of all items and of the items in progress.
+    (function() {
+      const box = document.querySelector('[data-project-tip]');
+      if (!box || !window.fetch) return;
+      fetch(box.dataset.countsUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then(function(response) { return response.ok ? response.json() : null; })
+        .then(function(counts) {
+          if (!counts) return;
+          box.title = box.dataset.tipTemplate
+            .replace('{total}', counts.total).replace('{working}', counts.working);
+        })
+        .catch(function() { /* the tooltip keeps the project name */ });
+    })();
+
     (function() {
       const projectKey = {{ project_key | tojson }};
       let keyPrefix = null;
@@ -120,6 +134,17 @@
       }
 
       document.addEventListener('keydown', function(event) {
+        // IS-0017: F1 opens the application help in one tab that is reused (fixed window name),
+        // and never the browser's own help. It works while typing, too.
+        if (event.key === 'F1' && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+          const helpLink = document.querySelector('[data-help-link]');
+          if (helpLink) {
+            event.preventDefault();
+            const helpWindow = window.open(helpLink.href, 'issuedeck-help');
+            if (helpWindow) helpWindow.focus();
+          }
+          return;
+        }
         if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
           return;
         }
