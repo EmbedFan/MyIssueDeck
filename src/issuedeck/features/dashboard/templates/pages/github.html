@@ -57,16 +57,23 @@
           data-github-job data-github-target="#github-export-result">
       <div>
         <label for="github-project" class="{{ label_cls }}">{{ t("github.project") }}</label>
-        <select id="github-project" name="project" class="{{ input_cls }}" required>
+        <select id="github-project" name="project" class="{{ input_cls }}" required data-github-export-select>
           {% for key, name in targets %}
             <option value="{{ key }}" {% if selected == key %}selected{% endif %}>{{ name }} ({{ key }})</option>
           {% endfor %}
         </select>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="submit" name="action" value="preview" class="{{ btn_quiet }}">{{ t("github.check") }}</button>
+        <button type="submit" name="action" value="preview" class="{{ btn_quiet }}">{{ t("github.check_again") if export_meta else t("github.check") }}</button>
         <button type="submit" name="action" value="export" class="{{ btn_primary }}">{{ t("github.export") }}</button>
       </div>
+    </form>
+    {# IS-0019: shows the check of the selected project without a button; github.js runs it when
+       the page opens (nothing stored yet) and when the project is changed #}
+    <form method="post" action="/dashboard/github/export" hidden aria-hidden="true"
+          data-github-job data-github-export-check data-github-target="#github-export-result"{% if export_autostart %} data-github-autostart{% endif %}>
+      <input type="hidden" name="project" value="{{ selected or targets[0][0] }}">
+      <input type="hidden" name="action" value="status">
     </form>
     {% include "components/github_status.html" %}
     <div id="github-export-result">{% include "components/github_export_result.html" %}</div>

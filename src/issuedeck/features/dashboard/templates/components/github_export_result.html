@@ -13,5 +13,18 @@
       <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ t("github.files_changed") }}</p>
       <ul class="mt-1 list-disc pl-5 text-sm">{% for name in export_report.files_changed %}<li><code>{{ name }}</code></li>{% endfor %}</ul>
     {% endif %}
+    {# IS-0019: how old the check is, whether the project changed since, whether the last check failed #}
+    {% if export_meta %}
+      <p class="mt-3 text-xs text-gray-500 dark:text-gray-400" data-github-export-age>
+        {{ t("github.export_checked", when=export_meta.checked) }}
+        {% if export_meta.refresh_minutes %}{{ t("github.export_auto", minutes=export_meta.refresh_minutes) }}{% else %}{{ t("github.export_auto_off") }}{% endif %}
+      </p>
+      {% if export_meta.stale %}
+        <p role="status" class="mt-1 text-xs text-amber-700 dark:text-amber-300" data-github-export-stale>{{ t("github.export_stale", when=export_meta.built) }}</p>
+      {% endif %}
+      {% if export_meta.error %}
+        <p role="status" class="mt-1 text-xs text-amber-700 dark:text-amber-300" data-github-export-error>{{ t("github.export_error", when=export_meta.error_at, message=export_meta.error) }}</p>
+      {% endif %}
+    {% endif %}
   </div>
 {% endif %}

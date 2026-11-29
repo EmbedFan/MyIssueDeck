@@ -765,12 +765,16 @@ MESSAGES_HU: dict[str, str] = {
     "settings.github.author_name": "A commit szerzőjének neve",
     "settings.github.author_email": "A commit szerzőjének e-mail-címe",
     "settings.github.refresh_minutes": (
-        "A projektlista frissítései közötti percek (0 = ki, egyébként 5–1440)"
+        "A háttérellenőrzések közötti percek (projektlista és exportellenőrzés; 0 = ki, "
+        "egyébként 5–1440)"
     ),
     "settings.github.refresh_minutes_help": (
-        "Az importoldalon a projektlista a háttérben készen áll: a kiszolgáló ennyi percenként"
-        " megkérdezi a GitHubtól, melyik commitnál tart az ág (egy kérés), és csak akkor "
-        "olvassa újra a listát, ha változott. A 0 kikapcsolja az automatikus frissítést."
+        "A GitHub-oldalon két dolog áll készen a háttérben: a tárolóban lévő projektek listája "
+        "(import) és annak ellenőrzése, hogy mit változtatna egy export (export, azoknál a "
+        "projekteknél, amelyeket megnézett). A kiszolgáló ennyi percenként megkérdezi a GitHubtól, "
+        "melyik commitnál tart az ág (egy kérés), és a tényleges munkát csak akkor végzi el, ha "
+        "a tároló vagy a projekt megváltozott. Semmit sem exportál magától. A 0 kikapcsolja az "
+        "automatikus ellenőrzéseket."
     ),
     "settings.github.test": "Kapcsolat tesztelése",
     "settings.github.test_title": "Kapcsolatellenőrzés (semmi sem íródott)",
@@ -917,6 +921,19 @@ MESSAGES_HU: dict[str, str] = {
     "github.revision": "Változat (ág, címke vagy commit; üresen: az ág)",
     "github.load": "Projektek betöltése a tárolóból",
     "github.refresh": "A lista frissítése most",
+    "github.check_again": "Ellenőrzés most újra",
+    "github.export_checked": "Ellenőrizve: {when}.",
+    "github.export_auto": (
+        "Újra ellenőrzi {minutes} percenként, valamint ha a tároló vagy a projekt megváltozik."
+    ),
+    "github.export_auto_off": (
+        "Az automatikus ellenőrzés ki van kapcsolva (Beállítások > GitHub-exportok)."
+    ),
+    "github.export_stale": "A projekt az ellenőrzés óta megváltozott ({when}); újra ellenőrzés ...",
+    "github.export_error": (
+        "Az utolsó ellenőrzés ({when}) sikertelen volt: {message} A fenti eredmény az utoljára"
+        " elkészült."
+    ),
     "github.list_updated": "A tárolóból beolvasott projektlista: {when}.",
     "github.list_auto": (
         "A lista a háttérben naprakészen marad (ellenőrzés {minutes} percenként, újraolvasás, "

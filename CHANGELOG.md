@@ -7,6 +7,10 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Added
+
+- The GitHub export view shows what an export would change and keeps it fresh (IS-0019). The result of the check for the selected project is shown when the page opens (with when it was checked), without pressing *Check what would change*; choosing another project shows its check in place. A cheap fingerprint of the project and the commit of the branch (one request) decide whether anything changed, so an unchanged project costs no snapshot build; a changed project is checked after 30 quiet seconds, a changed repository at the next check, an export from this instance at the next check too, and a real dry run is made at least every six intervals as a safety net. The loop looks only at projects whose export section was opened in the last 24 hours, one at a time; a failure keeps the old result, is shown under it and delays the next try (1, 2, 4 ... minutes, at most an hour). The setting *Minutes between background checks* (`github.refresh_minutes`, default 60, 0 = off) now covers both the project list and this check. Only the dry run runs automatically; nothing is ever exported by itself. The button is now *Check again now*.
+
 ## [0.15.2] - 2026-11-29
 
 ### Added

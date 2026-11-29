@@ -38,6 +38,7 @@ from issuedeck.features.dashboard.settings_routes import router as settings_rout
 from issuedeck.features.dashboard.snapshot_routes import router as snapshot_router
 from issuedeck.features.documents.routes import item_router as item_documents_router
 from issuedeck.features.documents.routes import router as documents_router
+from issuedeck.features.github_sync.export_check import ExportCheckCache, export_check_config
 from issuedeck.features.github_sync.remote_cache import RemoteListCache, remote_list_config
 from issuedeck.features.images.routes import item_router as item_images_router
 from issuedeck.features.images.routes import router as images_router
@@ -123,10 +124,16 @@ def create_app(server_toml: Path | str) -> FastAPI:
         remote_list = asyncio.create_task(
             app.state.github_remote_cache.run_periodic(lambda: remote_list_config(app)),
         )
+        # What an export would change, kept fresh for the projects somebody looks at (IS-0019);
+        # it only runs a dry run, never an export.
+        export_check = asyncio.create_task(
+            app.state.github_export_check.run_periodic(lambda: export_check_config(app)),
+        )
         yield
         watcher.cancel()
         update_check.cancel()
         remote_list.cancel()
+        export_check.cancel()
         get_bus().close()  # end the open event streams so shutdown is not held up
         with suppress(asyncio.CancelledError):
             await watcher
@@ -134,6 +141,8 @@ def create_app(server_toml: Path | str) -> FastAPI:
             await update_check
         with suppress(asyncio.CancelledError):
             await remote_list
+        with suppress(asyncio.CancelledError):
+            await export_check
         await engine.dispose()
 
     app = FastAPI(title="IssueDeck", version=__version__, lifespan=lifespan)
@@ -152,6 +161,7 @@ def create_app(server_toml: Path | str) -> FastAPI:
     runtime_settings = RuntimeSettings(server_cfg.data_dir)
     app.state.runtime_settings = runtime_settings
     app.state.github_remote_cache = RemoteListCache()
+    app.state.github_export_check = ExportCheckCache()
     app.state.server_toml = Path(server_toml)
     app.state.update_service = UpdateService(
         data_dir=server_cfg.data_dir,

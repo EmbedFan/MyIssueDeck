@@ -772,13 +772,16 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "settings.github.author_name": "Name of the commit author",
         "settings.github.author_email": "E-mail address of the commit author",
         "settings.github.refresh_minutes": (
-            "Minutes between refreshes of the project list (0 = off, otherwise 5 to 1440)"
+            "Minutes between background checks (project list and export check; 0 = off, "
+            "otherwise 5 to 1440)"
         ),
         "settings.github.refresh_minutes_help": (
-            "The list of projects on the import page is kept ready in the background: every "
-            "this many minutes the server asks GitHub which commit the branch is at (one "
-            "request) and reads the list again only when it changed. 0 switches the automatic "
-            "refresh off."
+            "Two things on the GitHub page are kept ready in the background: the list of "
+            "projects in the repository (import) and the check of what an export would change "
+            "(export, for the projects you have looked at). Every this many minutes the server "
+            "asks GitHub which commit the branch is at (one request) and does the real work "
+            "only when the repository or the project changed. Nothing is ever exported by "
+            "itself. 0 switches the automatic checks off."
         ),
         "settings.github.test": "Test connection",
         "settings.github.test_title": "Connection check (nothing was written)",
@@ -927,6 +930,20 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "github.revision": "Revision (branch, tag or commit; empty: the branch)",
         "github.load": "Load projects from the repository",
         "github.refresh": "Refresh the list now",
+        "github.check_again": "Check again now",
+        "github.export_checked": "Checked {when}.",
+        "github.export_auto": (
+            "It is checked again every {minutes} minutes and whenever the repository or the "
+            "project changes."
+        ),
+        "github.export_auto_off": "The automatic check is off (Settings > GitHub exports).",
+        "github.export_stale": (
+            "The project has changed since this check ({when}); checking again ..."
+        ),
+        "github.export_error": (
+            "The last check ({when}) failed: {message} The result above is the last one that "
+            "was made."
+        ),
         "github.list_updated": "List of projects read from the repository: {when}.",
         "github.list_auto": (
             "It is kept up to date in the background (checked every {minutes} minutes, read "

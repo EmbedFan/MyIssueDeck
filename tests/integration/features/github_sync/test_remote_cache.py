@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -18,6 +19,12 @@ from issuedeck.features.github_sync.service import GitHubSettings
 from .fake_github import TOKEN, FakeGitHub
 from .test_dashboard import _exported, _form, env  # noqa: F401
 from .test_jobs import _job
+
+
+def _import_autostarts(html: str) -> bool:
+    """Whether the form of the import section starts itself (the export section has its own)."""
+    pattern = r'data-github-clears="#github-import-result"[^>]*data-github-autostart'
+    return bool(re.search(pattern, html))
 
 
 class Clock:
@@ -316,7 +323,7 @@ async def test_the_config_for_the_loop_needs_a_token(env):  # noqa: F811
 async def test_the_page_starts_the_listing_by_itself_when_nothing_is_cached(env):  # noqa: F811
     client, fake, *_ = env
     page = await client.get("/dashboard/github")
-    assert "data-github-autostart" in page.text
+    assert _import_autostarts(page.text)
     assert "data-github-import-form" not in page.text
     assert fake.requests == []  # opening the page asks GitHub nothing; the script starts the job
 
@@ -325,7 +332,7 @@ async def test_no_autostart_without_a_token(env):  # noqa: F811
     client, _, _, _, _, app, _ = env
     app.state.github_environ = {}
     page = await client.get("/dashboard/github")
-    assert "data-github-autostart" not in page.text
+    assert not _import_autostarts(page.text)
 
 
 async def test_after_the_listing_the_page_shows_the_list_at_once(env):  # noqa: F811
@@ -339,7 +346,7 @@ async def test_after_the_listing_the_page_shows_the_list_at_once(env):  # noqa: 
 
     assert "data-github-import-form" in page.text and "p —" in page.text
     assert "data-github-list-age" in page.text and "UTC" in page.text
-    assert "data-github-autostart" not in page.text
+    assert not _import_autostarts(page.text)
     assert "Refresh the list now" in page.text
     assert len(fake.requests) == requests  # fresh enough: nothing was asked
 

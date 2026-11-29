@@ -39,6 +39,7 @@ from issuedeck.features.dashboard.snapshot_routes import (
     _target_key,
 )
 from issuedeck.features.export.snapshot_import import import_snapshot
+from issuedeck.features.github_sync.export_check import ExportCheckCache, local_fingerprint
 from issuedeck.features.github_sync.remote_cache import RemoteListCache
 from issuedeck.features.github_sync.service import (
     ExportReport,
@@ -75,6 +76,9 @@ class _Env:
     t: Callable[..., str]
     cache: RemoteListCache
     refresh_minutes: int
+    export_cache: ExportCheckCache
+    documents_dir: Any
+    images_dir: Any
 
 
 def _env(request: Request) -> _Env:
@@ -91,6 +95,9 @@ def _env(request: Request) -> _Env:
         t=make_translator(language_from_request(request)),
         cache=_cache(request),
         refresh_minutes=int(runtime.settings()["github"].get("refresh_minutes", 60)),
+        export_cache=_export_cache(request),
+        documents_dir=getattr(request.app.state, "documents_dir", None),
+        images_dir=getattr(request.app.state, "images_dir", None),
     )
 
 
@@ -99,6 +106,14 @@ def _cache(request: Request) -> RemoteListCache:
     cache = getattr(request.app.state, "github_remote_cache", None)
     if cache is None:
         cache = request.app.state.github_remote_cache = RemoteListCache()
+    return cache
+
+
+def _export_cache(request: Request) -> ExportCheckCache:
+    """What an export would change (IS-0019); the application makes it at start."""
+    cache = getattr(request.app.state, "github_export_check", None)
+    if cache is None:
+        cache = request.app.state.github_export_check = ExportCheckCache()
     return cache
 
 
@@ -123,9 +138,13 @@ def _token_present(settings: GitHubSettings, environ) -> bool:
 
 async def _export_work(env: _Env, project: str, action: str, progress: Progress) -> ExportReport:
     if project not in {p.key for p in env.registry.all_projects()} or action not in (
-        "preview", "export",
+        "preview", "export", "status",
     ):
         raise GitHubConfigError(env.t("github.error.options"))
+    if action in ("preview", "status"):
+        # IS-0019: the check goes through the cache. "status" (the page, a changed selector)
+        # costs one request when nothing changed; "preview" (Check again now) always builds.
+        return await _check_export(env, project, force=action == "preview", progress=progress)
     session = env.session_factory()
     try:
         report = await export_project(
@@ -137,7 +156,56 @@ async def _export_work(env: _Env, project: str, action: str, progress: Progress)
         await session.close()
     if action == "export":
         env.cache.invalidate()  # the repository changed: read the project list again (IS-0018)
+        # IS-0019: the stored check result is about the old repository; the next check (the loop
+        # within 30 seconds, or the next time the page is opened) compares again
+        env.export_cache.invalidate(project)
     return report
+
+
+async def _check_export(
+    env: _Env, project: str, *, force: bool, progress: Progress = None,
+) -> ExportReport:
+    env.export_cache.mark_viewed(project)
+    entry = await env.export_cache.check(
+        env.settings, project, session_factory=env.session_factory, registry=env.registry,
+        documents_dir=env.documents_dir, images_dir=env.images_dir, environ=env.environ,
+        transport=env.transport, force=force, progress=progress,
+    )
+    return entry.report
+
+
+async def _export_check_in_background(env: _Env, project: str, *, force: bool = False) -> None:
+    """Look again without making anybody wait; a failure is remembered by the cache."""
+    try:
+        await _check_export(env, project, force=force)
+    except Exception:  # noqa: BLE001 - remembered by the cache and shown on the page
+        pass
+
+
+async def _fingerprint(env: _Env, project: str) -> str:
+    async with env.session_factory() as session:
+        return await local_fingerprint(
+            session, env.registry, project,
+            documents_dir=env.documents_dir, images_dir=env.images_dir,
+        )
+
+
+def _export_meta(
+    env: _Env, project: str, report: ExportReport | None = None, *, stale: bool = False,
+) -> dict[str, Any] | None:
+    """What the page says about the stored result of the export check; nothing for the result
+    of a real export (it is not a check)."""
+    if report is not None and report.commit_sha:
+        return None
+    entry = env.export_cache.get(env.settings, project)
+    if entry is None:
+        return None
+    error, error_at = env.export_cache.error_for(env.settings, project)
+    return {
+        "built": _stamp(entry.built_at), "checked": _stamp(entry.checked_at),
+        "error": error, "error_at": _stamp(error_at), "stale": stale,
+        "refresh_minutes": env.refresh_minutes,
+    }
 
 
 async def _list_work(env: _Env, revision: str, progress: Progress) -> list[RemoteProject]:
@@ -262,6 +330,8 @@ def _page_context(request: Request, env: _Env, **extra):
         selected=extra.pop("selected", ""),
         error=extra.pop("error", None),
         export_report=extra.pop("export_report", None),
+        export_meta=extra.pop("export_meta", None),
+        export_autostart=extra.pop("export_autostart", False),
         remote=extra.pop("remote", None),
         revision=extra.pop("revision", ""),
         **extra,
@@ -292,10 +362,32 @@ async def github_page(
         else:
             autostart = _token_present(env.settings, env.environ)
     known = {p.key for p in env.registry.all_projects()}
+    selected = project if project in known else ""
+    export_report = export_meta = None
+    export_autostart = False
+    if known and _token_present(env.settings, env.environ):
+        # IS-0019: what an export would change is already there; no button has to be pressed.
+        selected = selected or env.registry.all_projects()[0].key
+        env.export_cache.mark_viewed(selected)
+        entry = env.export_cache.get(env.settings, selected)
+        if entry is None:
+            export_autostart = True
+        else:
+            export_report = entry.report
+            fingerprint = await _fingerprint(env, selected)
+            stale = fingerprint != entry.local_fp
+            if env.refresh_minutes and env.export_cache.should_check_on_open(
+                env.settings, selected, fingerprint,
+            ):
+                _remember(request, asyncio.create_task(
+                    _export_check_in_background(env, selected),
+                ))
+            export_meta = _export_meta(env, selected, stale=stale)
     return _page_context(
-        request, env, selected=project if project in known else "",
+        request, env, selected=selected,
         remote=remote, revision=revision, error=error, status_code=status,
         remote_meta=_list_meta(env, revision), autostart=autostart,
+        export_report=export_report, export_meta=export_meta, export_autostart=export_autostart,
     )
 
 
@@ -333,6 +425,7 @@ def _fragment(request: Request, env: _Env, job: Job) -> str:
     if job.kind == "export":
         return templates.get_template("components/github_export_result.html").render(
             **ctx, export_report=job.result,
+            export_meta=_export_meta(env, job.key, job.result),
         )
     if job.kind == "list":
         return templates.get_template("components/github_remote.html").render(

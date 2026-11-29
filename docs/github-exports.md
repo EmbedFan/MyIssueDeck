@@ -36,7 +36,7 @@ change is recorded in the settings audit log.
 | Folder in the repository | a relative path such as `exports/issuedeck`; empty = top level | empty |
 | Name of the token environment variable | an environment variable name | `GITHUB_PAT` |
 | Allow a public repository | on / off | off |
-| Minutes between refreshes of the project list | 0 (off) or 5 to 1440 | 60 |
+| Minutes between background checks (project list and export check) | 0 (off) or 5 to 1440 | 60 |
 | Name and e-mail of the commit author | text | `MyIssueDeck`, `issuedeck@users.noreply.github.com` |
 
 **Test connection** checks, without writing anything: the token variable is set, the repository
@@ -150,9 +150,42 @@ fresh in the background:
   *Revision* (branch, tag or commit) other than the branch is read on demand as before and is
   neither taken from nor put into the cache. The list shows when it was read and how often it
   is checked.
-- Setting the minutes to **0** switches the automatic refresh off (the list is then read when
+- Setting the minutes to **0** switches the automatic refresh and the export check below off (the list is then read when
   the page is opened with no list yet, or when you press the button). The change takes effect
   without a restart.
+
+### The export check (IS-0019)
+
+The *Export a project* section shows **what an export would change** for the selected project
+without pressing *Check what would change*, and keeps it fresh. Nothing is ever exported by
+itself: only the check (a dry run) runs automatically; *Export now* stays a click.
+
+- **On opening the page** the stored result of the selected project is shown at once, with when
+  it was checked. With no stored result (just after a server start) the page's script starts the
+  check by itself, with the usual progress display. Choosing another project in the list shows
+  its check in place, without reloading the page.
+- **What a check costs:** it first takes a *fingerprint* of the project (counts and the largest
+  ids and times of the items, events, relationships, ship records, work sessions, document and
+  image links, plus the size and time of the document, image, saved-search and project files;
+  about 5 ms) and asks GitHub which commit the branch points at (one request). If both are the
+  same as at the last check, nothing else is done. Only a changed commit or fingerprint makes a
+  real dry run, which builds the whole snapshot (measured: about 30 to 55 ms for projects of
+  50 to 100 items, about 0.3 s for 1,000 items) and compares it with the repository.
+- **When it runs:** for every project whose export section was opened in the last 24 hours, one
+  at a time, a background check every *Minutes between background checks* (default 60); when the
+  project was edited, after it has been quiet for 30 seconds (a burst of edits makes one check);
+  when the repository changed; after an export from this instance (the stored result is marked as
+  out of date and compared again within 30 seconds); and as a safety net a real dry run at least
+  every six intervals (at least every 6 hours) even if nothing seems to have changed. A page that
+  is opened while the stored result is older than 5 minutes, or is about an older state of the
+  project, checks in the background and says "the project has changed since ...".
+- **Failures** (offline, rate limit, wrong token, a public repository that is not allowed) keep
+  the old result, are shown under it with their time, and delay the next try 1, 2, 4 ... minutes,
+  at most one hour. Nothing runs without the token variable.
+- **The button** is now *Check again now* (always builds a new check). The results are kept in
+  memory only (the small report, never the snapshot) and nothing is written to the database or
+  the project data. The check never subscribes to the live-update events, so it does not keep the
+  live-update watcher busy.
 
 ## Exporting
 

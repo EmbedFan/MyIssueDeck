@@ -15,6 +15,8 @@
  *   data-github-clears   selector of an element to empty when the job is done
  *   data-github-clear    on a link or button: empty the element it names
  *   data-github-autostart on a job form: send it once when the page opens (IS-0018)
+ *   data-github-export-select / data-github-export-check: the project list of the export
+ *                        section and the hidden form that shows its check (IS-0019)
  */
 (function () {
   'use strict';
@@ -135,6 +137,11 @@
       parts.elapsed.textContent = took + ' s';
       parts.headline.textContent = label(panel, ok ? 'done' : 'failed', took);
       setBusy(form, false);
+      // the project was changed while this job ran (IS-0019): look at the new one now
+      if (form.getAttribute('data-github-rerun') === '1') {
+        form.removeAttribute('data-github-rerun');
+        setTimeout(function () { run(form, null); }, 0);
+      }
     }
 
     function fail(message, elapsed) {
@@ -205,6 +212,17 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autostart);
   else autostart();
+
+  // IS-0019: choosing another project in the export section shows its check at once.
+  document.addEventListener('change', function (event) {
+    var select = event.target;
+    if (!select || !select.matches || !select.matches('[data-github-export-select]')) return;
+    var form = document.querySelector('form[data-github-export-check]');
+    if (!form) return;
+    form.querySelector('input[name="project"]').value = select.value;
+    if (form.getAttribute('aria-busy') === 'true') form.setAttribute('data-github-rerun', '1');
+    else run(form, null);
+  });
 
   document.addEventListener('submit', function (event) {
     var form = event.target;
