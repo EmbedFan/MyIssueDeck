@@ -178,7 +178,7 @@ My project key is <project-key>.
 
 ## First steps
 1. Call list_projects, then get_project_config for <project-key>. Use only the kinds, statuses and tags it lists.
-2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), stop and tell me. Do not work around it.
+2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), or my project key above is still the text <project-key>, stop and tell me. Do not work around it.
 3. The life cycle below names the statuses proposed, in_progress, blocked, ready_to_ship and done. If the project has no status with one of these names, use the closest one it lists and tell me which.
 
 ## Finding and creating items
@@ -214,27 +214,41 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Using MyIssueDeck with Codex {#codex}
 
-Codex (the command line client and its IDE extension) can work with this tracker through the same MCP server. The connection is written in the Codex configuration file, and Codex reads its standing instructions from `AGENTS.md`.
+Codex (the command line client and its IDE extension) can work with this tracker through the same MCP server. Codex starts that server itself, as a small program on your computer, and the server talks to the running MyIssueDeck. Codex reads how to start it from its configuration file, and it reads its standing instructions from `AGENTS.md`.
 
 ### Connect Codex {#codex-connect}
 
-- Before you start: the same running server and the same `agent` token and command as for Claude.
-- Add the server with `codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 --env ISSUEDECK_TOKEN=<your-token> -- <the command from the Claude section>`, or write it in the configuration file as shown below.
-- The file is `config.toml` in your Codex home folder (`~/.codex` by default; the documentation gives no separate Windows path), or `.codex/config.toml` of a trusted project. The command line client and the IDE extension share it. To keep the token out of the file, list its name in `env_vars` and set the variable in your environment instead of writing the value (the documentation of this key could only be read in summary).
-- Check it: `codex mcp list`, or `/mcp` in the terminal interface. In the IDE extension, restart the extension after you save the file.
+Do these steps in this order.
+
+1. **Start MyIssueDeck** and note its address, for example `http://127.0.0.1:8765`. The MCP server only talks to a server that is running.
+2. **Get a token.** Open Settings, create an access token with the `agent` scope and copy it. With that scope Codex can read and write items but cannot sign in to the dashboard; `admin` is not needed.
+3. **Put the token in an environment variable** named `ISSUEDECK_TOKEN`, so that it does not have to be written in a file. On Windows, in PowerShell: `setx ISSUEDECK_TOKEN "<your-token>"`. On macOS or Linux, add `export ISSUEDECK_TOKEN="<your-token>"` to your shell profile. A variable is only seen by programs that start afterwards: quit Codex completely, and open a new terminal, before you start it again.
+4. **Add the server to the Codex configuration file.** The file is `config.toml` in the Codex home folder: `~/.codex/config.toml`, on Windows `C:\Users\<you>\.codex\config.toml`. Add this (change the path of `command` to your installation; for a source checkout see below):
+
+   ```toml
+   [mcp_servers.issuedeck]
+   # The program that runs the MCP server: the Python of the MyIssueDeck installation.
+   # Windows: <install folder>\.venv\Scripts\python.exe   macOS/Linux: <install folder>/.venv/bin/python
+   command = 'C:\Utility\MyIssueDeck\.venv\Scripts\python.exe'
+   args = ["-m", "issuedeck.mcp"]
+   # Codex passes this variable from your environment on to the server; the value is not stored here.
+   env_vars = ["ISSUEDECK_TOKEN"]
+
+   [mcp_servers.issuedeck.env]
+   # The address of the running MyIssueDeck, from step 1.
+   ISSUEDECK_BASE_URL = "http://127.0.0.1:8765"
+   ```
+
+   Never write `url = "http://.../mcp"` here. MyIssueDeck has no web address for MCP: the server is a local program, so the entry needs `command` and `args`. A `url` entry fails with a confusing 401 or 403 error. From a source checkout use `command = "uv"` and `args = ["--directory", "<folder>", "run", "python", "-m", "issuedeck.mcp"]`. You can also let Codex write the entry: `codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 -- <command and arguments>`.
+5. **Start Codex again and check.** `codex mcp list` must show `issuedeck`, and `/mcp` in the terminal interface lists its tools. In the IDE extension, restart the extension after you save the file. Tools are loaded when a session starts, so a session that was already open does not get them: start a new one.
+6. **Teach Codex how to work.** Copy the prompt below into the `AGENTS.md` of your project, and fill in the project key. The name in the prompt (`issuedeck`) must be the name in `[mcp_servers.issuedeck]`; if you chose another name, change it in both places.
+
+Good to know:
+
 - Codex may ask for approval before it calls a tool. How that is set (`default_tools_approval_mode`, and `tools.<tool>.approval_mode` for one tool) is described in the Codex documentation.
-- Where the teaching prompt goes: Codex reads `AGENTS.md` (`~/.codex/AGENTS.md` for all projects; in a project the files from the project root down to the current folder, one per folder, the closer ones later). The total size is limited, 32 KiB by default.
-- These steps follow the documentation of Codex, checked on 2026-11-27. If a command is refused, look at its own documentation.
-
-```toml
-[mcp_servers.issuedeck]
-command = 'C:\Utility\MyIssueDeck\.venv\Scripts\python.exe'
-args = ["-m", "issuedeck.mcp"]
-env_vars = ["ISSUEDECK_TOKEN"]
-
-[mcp_servers.issuedeck.env]
-ISSUEDECK_BASE_URL = "http://127.0.0.1:8765"
-```
+- `AGENTS.md` can be in `~/.codex` (for all projects) or in a project; in a project Codex reads the files from the project root down to the current folder, one per folder, the closer ones later. The total size is limited, 32 KiB by default.
+- A trusted project can have its own `.codex/config.toml`.
+- These steps follow the documentation of Codex, checked on 2026-11-27. If a command or a key is refused, look at the documentation of your Codex version.
 
 ### What Codex can do {#codex-tools}
 
@@ -242,7 +256,7 @@ Codex gets the same 29 tools as Claude: see [What Claude can do](#claude-tools).
 
 ### Example prompt for Codex {#codex-prompt}
 
-Copy this text into the `AGENTS.md` of your project (or paste it at the start of a session) and replace `<project-key>` with the key of your project. It works in any language you talk to Codex in. The same text is in `docs/agent-prompts/codex-prompt.md`.
+Copy this text into the `AGENTS.md` of your project (or paste it at the start of a session) and replace `<project-key>` with the key of your project. You find the key in the address of the project in the dashboard (`/dashboard/<key>`), or in the answer of the `list_projects` tool. It works in any language you talk to Codex in. The same text is in `docs/agent-prompts/codex-prompt.md`.
 
 ```text
 # MyIssueDeck: how you track work in this project
@@ -252,7 +266,7 @@ My project key is <project-key>.
 
 ## First steps
 1. Call list_projects, then get_project_config for <project-key>. Use only the kinds, statuses and tags it lists.
-2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), stop and tell me. Do not work around it.
+2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), or my project key above is still the text <project-key>, stop and tell me. Do not work around it.
 3. The life cycle below names the statuses proposed, in_progress, blocked, ready_to_ship and done. If the project has no status with one of these names, use the closest one it lists and tell me which.
 4. If a tool call waits for my approval, wait. If I refuse it, do not try the same call again; tell me what you needed.
 
@@ -283,9 +297,17 @@ The status changes at the moment the event happens, never afterwards.
 
 ### If it does not work {#codex-problems}
 
-- The tools are missing: `codex mcp list` must show `issuedeck`. Check the path of the command and that the server is running; in the IDE extension restart the extension.
-- A call fails with 401: the token is wrong or has no `agent` scope; with 404 the project key is wrong.
-- A call waits for approval: Codex asks before it uses a tool; approve it, or change the approval setting in the configuration.
+| What you see | Usual cause and what to do |
+| --- | --- |
+| The tools are missing in a session, but `codex mcp list` shows `issuedeck` | The session started before the configuration was saved, or before the token variable was set. Start a new session; quit Codex completely if you set the variable just now. |
+| The status in `/mcp` shows `failed` with `0 tools`, or `Auth: Unsupported` | The entry uses `url` instead of `command`, or the program cannot start. Use the entry of step 4 and check the path of `command`. |
+| A call fails with 401 | `ISSUEDECK_TOKEN` is not set where Codex was started, or the token is wrong or was regenerated. Set it again and restart Codex. |
+| A call fails with 403 | The token has no `agent` scope. Change its scopes in Settings, or make a new one. |
+| A call fails with 404 | The project key is wrong. See the key in the dashboard address, or call `list_projects`. |
+| Codex says the project key is still `<project-key>` | Fill in the key in `AGENTS.md`, as in step 6. |
+| A call waits | Codex asks before it uses a tool; approve it, or change the approval setting in the configuration. |
+
+To test the server by hand, with the variable set, run in a terminal: `curl -s -H "Authorization: Bearer $ISSUEDECK_TOKEN" http://127.0.0.1:8765/api/v1/projects`. It must list your projects (in PowerShell use `curl.exe` and `$env:ISSUEDECK_TOKEN`).
 
 ## Troubleshooting {#troubleshooting}
 

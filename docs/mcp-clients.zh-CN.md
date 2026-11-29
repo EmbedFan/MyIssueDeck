@@ -96,36 +96,50 @@ claude mcp get issuedeck
 
 ## Codex
 
-Codex（命令行客户端和 IDE 扩展共用同一份配置）读取其主目录中的 `config.toml`，默认是
-`~/.codex`，或受信任项目中的 `.codex/config.toml`。文档没有给出单独的 Windows 路径。
-用命令添加服务器：
+Codex（命令行客户端和 IDE 扩展共用同一份配置）自己把 MCP 服务器作为本地程序启动。它是 **stdio**
+服务器：不要给 Codex 写 `url`；MyIssueDeck 没有用于 MCP 的网址，`url` 条目会以令人困惑的 401 或
+403 错误失败。
 
-```bash
-codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 \
-  --env ISSUEDECK_TOKEN=replace-with-your-server-token \
-  -- uv --directory /absolute/path/to/IssueDeck run python -m issuedeck.mcp
-```
+1. 启动 IssueDeck 并记下它的地址，例如 `http://127.0.0.1:8765`。
+2. 创建一个 `agent` 权限的访问令牌（仪表盘“设置”）。不需要 `admin`。
+3. 把它放进环境变量 `ISSUEDECK_TOKEN`。Windows（PowerShell）：`setx ISSUEDECK_TOKEN "<您的令牌>"`；
+   macOS/Linux：在 shell 配置文件中加入 `export ISSUEDECK_TOKEN="<您的令牌>"`。只有之后启动的
+   程序才能看到它：请完全退出 Codex 并打开新终端。
+4. 把服务器添加到 Codex 主目录中的 `config.toml`（`~/.codex`，在 Windows 上是
+   `C:\Users\<您>\.codex\config.toml`），或受信任项目中的 `.codex/config.toml`：
 
-或写入 `config.toml`：
+   ```toml
+   [mcp_servers.issuedeck]
+   command = 'C:\Utility\MyIssueDeck\.venv\Scripts\python.exe'   # 您的安装目录里的 Python
+   args = ["-m", "issuedeck.mcp"]
+   env_vars = ["ISSUEDECK_TOKEN"]            # 从您的环境传递，不保存在这里
 
-```toml
-[mcp_servers.issuedeck]
-command = "uv"
-args = ["--directory", "/absolute/path/to/IssueDeck", "run", "python", "-m", "issuedeck.mcp"]
-env_vars = ["ISSUEDECK_TOKEN"]
+   [mcp_servers.issuedeck.env]
+   ISSUEDECK_BASE_URL = "http://127.0.0.1:8765"
+   ```
 
-[mcp_servers.issuedeck.env]
-ISSUEDECK_BASE_URL = "http://127.0.0.1:8765"
-```
+   从源码目录运行时，用 `command = "uv"` 和
+   `args = ["--directory", "/absolute/path/to/IssueDeck", "run", "python", "-m", "issuedeck.mcp"]`。
+   `codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 -- <命令和参数>`
+   会写入同样的条目。
+5. 开始新的 Codex 会话，并用 `codex mcp list` 或 `/mcp` 检查。工具在会话开始时加载；在 IDE
+   扩展中，保存后请重启扩展。
+6. 把示例提示词（[`agent-prompts/codex-prompt.md`](agent-prompts/codex-prompt.md)）放入项目的
+   `AGENTS.md` 并填入项目键。提示词中的服务器名称必须与 `[mcp_servers.<名称>]` 一致。
 
-`env_vars` 列出 Codex 从您的环境传递的变量，因此令牌不会写入文件。用 `codex mcp list` 或终端
-界面中的 `/mcp` 检查；在 IDE 扩展中，保存后请重启扩展。Codex 在调用工具前可能会请求批准，相关
-设置（`default_tools_approval_mode`、`tools.<工具>.approval_mode`）见其文档。Codex 从
-`AGENTS.md` 读取长期指令（`~/.codex/AGENTS.md` 适用于所有项目；在项目中从项目根目录到当前
-文件夹，每个文件夹一个文件，越近的越靠后；默认总大小 32 KiB）。
+| 您看到的现象 | 通常的原因 |
+| --- | --- |
+| 缺少工具，但 `codex mcp list` 显示服务器 | 会话是在配置或变量设置之前开始的：请开始新会话。 |
+| `failed (0 tools)` 或 `Auth: Unsupported` | 用了 `url` 条目而不是 `command`，或程序无法启动（检查路径）。 |
+| 401 | 启动 Codex 的环境中没有设置 `ISSUEDECK_TOKEN`，或令牌错误。 |
+| 403 | 令牌没有 `agent` 权限。 |
+| 404 | 项目键错误，或 `AGENTS.md` 中仍是 `<project-key>`。 |
 
-依据 2026-11-27 核对的 Codex 文档。描述 `env_vars`、超时和批准设置的页面只能以摘要形式读到，
-请对照您所用 Codex 版本的文档核实这些键。
+Codex 在调用工具前可能会请求批准，相关设置（`default_tools_approval_mode`、
+`tools.<工具>.approval_mode`）见其文档。Codex 从 `AGENTS.md` 读取长期指令（`~/.codex/AGENTS.md`
+适用于所有项目；在项目中从项目根目录到当前文件夹，每个文件夹一个文件，越近的越靠后；默认总大小
+32 KiB）。这些步骤依据 2026-11-27 核对的 Codex 文档；请对照您所用 Codex 版本的文档核实这些键
+（`env_vars`、超时和批准设置）。
 
 ## Cursor
 

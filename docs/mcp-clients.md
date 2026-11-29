@@ -125,39 +125,53 @@ Claude Code reads standing instructions from `CLAUDE.md` in the project folder (
 
 ## Codex
 
-Codex (the command line client and the IDE extension share the configuration) reads
-`config.toml` in its home folder, `~/.codex` by default, or `.codex/config.toml` of a trusted
-project. The documentation gives no separate Windows path. Add the server with a command:
+Codex (the command line client and the IDE extension share the configuration) starts the MCP
+server itself, as a local program. It is a **stdio** server: do not give Codex a `url`; MyIssueDeck
+has no web address for MCP, and a `url` entry ends in a confusing 401 or 403 error.
 
-```bash
-codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 \
-  --env ISSUEDECK_TOKEN=replace-with-your-server-token \
-  -- uv --directory /absolute/path/to/IssueDeck run python -m issuedeck.mcp
-```
+1. Start IssueDeck and note its address, for example `http://127.0.0.1:8765`.
+2. Create an access token with the `agent` scope (dashboard, Settings). `admin` is not needed.
+3. Put it in the environment variable `ISSUEDECK_TOKEN`. Windows (PowerShell):
+   `setx ISSUEDECK_TOKEN "<your-token>"`; macOS/Linux: `export ISSUEDECK_TOKEN="<your-token>"` in
+   your shell profile. Only programs that start afterwards see it: quit Codex completely and open
+   a new terminal.
+4. Add the server to `config.toml` in the Codex home folder (`~/.codex`, on Windows
+   `C:\Users\<you>\.codex\config.toml`), or to `.codex/config.toml` of a trusted project:
 
-or write it in `config.toml`:
+   ```toml
+   [mcp_servers.issuedeck]
+   command = 'C:\Utility\MyIssueDeck\.venv\Scripts\python.exe'   # the Python of your installation
+   args = ["-m", "issuedeck.mcp"]
+   env_vars = ["ISSUEDECK_TOKEN"]            # passed on from your environment, not stored here
 
-```toml
-[mcp_servers.issuedeck]
-command = "uv"
-args = ["--directory", "/absolute/path/to/IssueDeck", "run", "python", "-m", "issuedeck.mcp"]
-env_vars = ["ISSUEDECK_TOKEN"]
+   [mcp_servers.issuedeck.env]
+   ISSUEDECK_BASE_URL = "http://127.0.0.1:8765"
+   ```
 
-[mcp_servers.issuedeck.env]
-ISSUEDECK_BASE_URL = "http://127.0.0.1:8765"
-```
+   From a source checkout use `command = "uv"` and
+   `args = ["--directory", "/absolute/path/to/IssueDeck", "run", "python", "-m", "issuedeck.mcp"]`.
+   `codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 -- <command and arguments>`
+   writes the same entry.
+5. Start a new Codex session and check with `codex mcp list` or `/mcp`. Tools are loaded when a
+   session starts; in the IDE extension, restart the extension after saving.
+6. Put the example prompt ([`agent-prompts/codex-prompt.md`](agent-prompts/codex-prompt.md)) in
+   the `AGENTS.md` of your project and fill in the project key. The server name in the prompt
+   must be the name in `[mcp_servers.<name>]`.
 
-`env_vars` names variables that Codex passes on from your environment, so the token is not
-written in the file. Check with `codex mcp list` or `/mcp` in the terminal interface; in the IDE
-extension, restart the extension after saving. Codex may ask for approval before it calls a
-tool; the settings (`default_tools_approval_mode`, `tools.<tool>.approval_mode`) are in its
-documentation. Codex reads standing instructions from `AGENTS.md` (`~/.codex/AGENTS.md` for
-all projects; in a project the files from the project root down to the current folder, one
-per folder, the closer ones later; 32 KiB in total by default).
+| What you see | Usual cause |
+| --- | --- |
+| Tools missing, but `codex mcp list` shows the server | The session started before the configuration or the variable was set: start a new one. |
+| `failed (0 tools)` or `Auth: Unsupported` | A `url` entry instead of `command`, or the program cannot start (check the path). |
+| 401 | `ISSUEDECK_TOKEN` is not set where Codex started, or the token is wrong. |
+| 403 | The token has no `agent` scope. |
+| 404 | The project key is wrong, or still `<project-key>` in `AGENTS.md`. |
 
-Checked against the Codex documentation on 2026-11-27. The pages that describe `env_vars`,
-the timeouts and the approval settings could only be read in summary, so check those keys
-against the documentation of your Codex version.
+Codex may ask for approval before it calls a tool; the settings (`default_tools_approval_mode`,
+`tools.<tool>.approval_mode`) are in its documentation. Codex reads standing instructions from
+`AGENTS.md` (`~/.codex/AGENTS.md` for all projects; in a project the files from the project root
+down to the current folder, one per folder, the closer ones later; 32 KiB in total by default).
+These steps follow the Codex documentation checked on 2026-11-27; check the keys (`env_vars`, the
+timeouts and the approval settings) against the documentation of your Codex version.
 
 ## Cursor
 

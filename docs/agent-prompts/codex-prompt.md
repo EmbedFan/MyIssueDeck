@@ -2,8 +2,9 @@
 
 Use this prompt when Codex should track its work in MyIssueDeck. Put it in the `AGENTS.md` of your
 project (Codex reads it at the start of every run; `~/.codex/AGENTS.md` applies to all projects),
-or paste it at the start of a session. Replace `<project-key>` with the key of your project; nothing
-else needs to change. The text can stay English whatever language you talk to Codex in.
+or paste it at the start of a session. Replace `<project-key>` with the key of your project (it is in the address of the project in the
+dashboard, `/dashboard/<key>`); the server name `issuedeck` must be the name in your Codex
+`config.toml`, `[mcp_servers.issuedeck]`; nothing else needs to change. The text can stay English whatever language you talk to Codex in.
 
 The same prompt is in the built-in help (section "Example prompt for Codex"). A test keeps the two
 copies identical, so change both together.
@@ -16,7 +17,7 @@ My project key is <project-key>.
 
 ## First steps
 1. Call list_projects, then get_project_config for <project-key>. Use only the kinds, statuses and tags it lists.
-2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), stop and tell me. Do not work around it.
+2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), or my project key above is still the text <project-key>, stop and tell me. Do not work around it.
 3. The life cycle below names the statuses proposed, in_progress, blocked, ready_to_ship and done. If the project has no status with one of these names, use the closest one it lists and tell me which.
 4. If a tool call waits for my approval, wait. If I refuse it, do not try the same call again; tell me what you needed.
 

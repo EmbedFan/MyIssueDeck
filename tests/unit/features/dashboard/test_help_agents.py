@@ -145,3 +145,21 @@ def test_the_help_never_holds_a_real_token(lang):
 
     assert "<your-token>" in text or "<az-On-tokenje>" in text or "<您的令牌>" in text
     assert not re.search(r"ISSUEDECK_TOKEN=(?!<)[A-Za-z0-9_-]{10,}", text)
+
+
+def test_the_english_codex_guide_avoids_the_known_mistakes():
+    """IS-0020: a stdio entry (never a url), the variable, a restart, and a symptom table."""
+    connect = section(source("en"), "codex-connect")
+    problems = section(source("en"), "codex-problems")
+
+    assert 'command = ' in connect and 'args = ["-m", "issuedeck.mcp"]' in connect
+    assert "Never write `url" in connect
+    assert "env_vars" in connect and "setx ISSUEDECK_TOKEN" in connect
+    assert "must be the name in" in connect  # the server name matches the prompt
+    for symptom in ("failed", "401", "403", "404", "<project-key>"):
+        assert symptom in problems, symptom
+
+
+@pytest.mark.parametrize("file_name", ["claude-prompt.md", "codex-prompt.md"])
+def test_a_prompt_stops_when_the_project_key_is_not_filled_in(file_name):
+    assert "still the text <project-key>" in prompt_of(file_name)

@@ -305,7 +305,7 @@ My project key is &lt;project-key&gt;.
 
 ## First steps
 1. Call list_projects, then get_project_config for &lt;project-key&gt;. Use only the kinds, statuses and tags it lists.
-2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), stop and tell me. Do not work around it.
+2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), or my project key above is still the text &lt;project-key&gt;, stop and tell me. Do not work around it.
 3. The life cycle below names the statuses proposed, in_progress, blocked, ready_to_ship and done. If the project has no status with one of these names, use the closest one it lists and tell me which.
 
 ## Finding and creating items
@@ -339,29 +339,53 @@ The status changes at the moment the event happens, never afterwards.
 <li>A document change fails with a conflict: someone changed it meanwhile; read it again and merge.</li>
 </ul>
 <h2 id="codex">Using MyIssueDeck with Codex</h2>
-<p>Codex (the command line client and its IDE extension) can work with this tracker through the same MCP server. The connection is written in the Codex configuration file, and Codex reads its standing instructions from <code>AGENTS.md</code>.</p>
+<p>Codex (the command line client and its IDE extension) can work with this tracker through the same MCP server. Codex starts that server itself, as a small program on your computer, and the server talks to the running MyIssueDeck. Codex reads how to start it from its configuration file, and it reads its standing instructions from <code>AGENTS.md</code>.</p>
 <h3 id="codex-connect">Connect Codex</h3>
-<ul>
-<li>Before you start: the same running server and the same <code>agent</code> token and command as for Claude.</li>
-<li>Add the server with <code>codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 --env ISSUEDECK_TOKEN=&lt;your-token&gt; -- &lt;the command from the Claude section&gt;</code>, or write it in the configuration file as shown below.</li>
-<li>The file is <code>config.toml</code> in your Codex home folder (<code>~/.codex</code> by default; the documentation gives no separate Windows path), or <code>.codex/config.toml</code> of a trusted project. The command line client and the IDE extension share it. To keep the token out of the file, list its name in <code>env_vars</code> and set the variable in your environment instead of writing the value (the documentation of this key could only be read in summary).</li>
-<li>Check it: <code>codex mcp list</code>, or <code>/mcp</code> in the terminal interface. In the IDE extension, restart the extension after you save the file.</li>
-<li>Codex may ask for approval before it calls a tool. How that is set (<code>default_tools_approval_mode</code>, and <code>tools.&lt;tool&gt;.approval_mode</code> for one tool) is described in the Codex documentation.</li>
-<li>Where the teaching prompt goes: Codex reads <code>AGENTS.md</code> (<code>~/.codex/AGENTS.md</code> for all projects; in a project the files from the project root down to the current folder, one per folder, the closer ones later). The total size is limited, 32 KiB by default.</li>
-<li>These steps follow the documentation of Codex, checked on 2026-11-27. If a command is refused, look at its own documentation.</li>
-</ul>
+<p>Do these steps in this order.</p>
+<ol>
+<li>
+<p><strong>Start MyIssueDeck</strong> and note its address, for example <code>http://127.0.0.1:8765</code>. The MCP server only talks to a server that is running.</p>
+</li>
+<li>
+<p><strong>Get a token.</strong> Open Settings, create an access token with the <code>agent</code> scope and copy it. With that scope Codex can read and write items but cannot sign in to the dashboard; <code>admin</code> is not needed.</p>
+</li>
+<li>
+<p><strong>Put the token in an environment variable</strong> named <code>ISSUEDECK_TOKEN</code>, so that it does not have to be written in a file. On Windows, in PowerShell: <code>setx ISSUEDECK_TOKEN &quot;&lt;your-token&gt;&quot;</code>. On macOS or Linux, add <code>export ISSUEDECK_TOKEN=&quot;&lt;your-token&gt;&quot;</code> to your shell profile. A variable is only seen by programs that start afterwards: quit Codex completely, and open a new terminal, before you start it again.</p>
+</li>
+<li>
+<p><strong>Add the server to the Codex configuration file.</strong> The file is <code>config.toml</code> in the Codex home folder: <code>~/.codex/config.toml</code>, on Windows <code>C:\Users\&lt;you&gt;\.codex\config.toml</code>. Add this (change the path of <code>command</code> to your installation; for a source checkout see below):</p>
 <pre><code class="language-toml">[mcp_servers.issuedeck]
+# The program that runs the MCP server: the Python of the MyIssueDeck installation.
+# Windows: &lt;install folder&gt;\.venv\Scripts\python.exe   macOS/Linux: &lt;install folder&gt;/.venv/bin/python
 command = 'C:\Utility\MyIssueDeck\.venv\Scripts\python.exe'
 args = [&quot;-m&quot;, &quot;issuedeck.mcp&quot;]
+# Codex passes this variable from your environment on to the server; the value is not stored here.
 env_vars = [&quot;ISSUEDECK_TOKEN&quot;]
 
 [mcp_servers.issuedeck.env]
+# The address of the running MyIssueDeck, from step 1.
 ISSUEDECK_BASE_URL = &quot;http://127.0.0.1:8765&quot;
 </code></pre>
+<p>Never write <code>url = &quot;http://.../mcp&quot;</code> here. MyIssueDeck has no web address for MCP: the server is a local program, so the entry needs <code>command</code> and <code>args</code>. A <code>url</code> entry fails with a confusing 401 or 403 error. From a source checkout use <code>command = &quot;uv&quot;</code> and <code>args = [&quot;--directory&quot;, &quot;&lt;folder&gt;&quot;, &quot;run&quot;, &quot;python&quot;, &quot;-m&quot;, &quot;issuedeck.mcp&quot;]</code>. You can also let Codex write the entry: <code>codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 -- &lt;command and arguments&gt;</code>.</p>
+</li>
+<li>
+<p><strong>Start Codex again and check.</strong> <code>codex mcp list</code> must show <code>issuedeck</code>, and <code>/mcp</code> in the terminal interface lists its tools. In the IDE extension, restart the extension after you save the file. Tools are loaded when a session starts, so a session that was already open does not get them: start a new one.</p>
+</li>
+<li>
+<p><strong>Teach Codex how to work.</strong> Copy the prompt below into the <code>AGENTS.md</code> of your project, and fill in the project key. The name in the prompt (<code>issuedeck</code>) must be the name in <code>[mcp_servers.issuedeck]</code>; if you chose another name, change it in both places.</p>
+</li>
+</ol>
+<p>Good to know:</p>
+<ul>
+<li>Codex may ask for approval before it calls a tool. How that is set (<code>default_tools_approval_mode</code>, and <code>tools.&lt;tool&gt;.approval_mode</code> for one tool) is described in the Codex documentation.</li>
+<li><code>AGENTS.md</code> can be in <code>~/.codex</code> (for all projects) or in a project; in a project Codex reads the files from the project root down to the current folder, one per folder, the closer ones later. The total size is limited, 32 KiB by default.</li>
+<li>A trusted project can have its own <code>.codex/config.toml</code>.</li>
+<li>These steps follow the documentation of Codex, checked on 2026-11-27. If a command or a key is refused, look at the documentation of your Codex version.</li>
+</ul>
 <h3 id="codex-tools">What Codex can do</h3>
 <p>Codex gets the same 29 tools as Claude: see <a href="#claude-tools">What Claude can do</a>. It follows the same working method.</p>
 <h3 id="codex-prompt">Example prompt for Codex</h3>
-<p>Copy this text into the <code>AGENTS.md</code> of your project (or paste it at the start of a session) and replace <code>&lt;project-key&gt;</code> with the key of your project. It works in any language you talk to Codex in. The same text is in <code>docs/agent-prompts/codex-prompt.md</code>.</p>
+<p>Copy this text into the <code>AGENTS.md</code> of your project (or paste it at the start of a session) and replace <code>&lt;project-key&gt;</code> with the key of your project. You find the key in the address of the project in the dashboard (<code>/dashboard/&lt;key&gt;</code>), or in the answer of the <code>list_projects</code> tool. It works in any language you talk to Codex in. The same text is in <code>docs/agent-prompts/codex-prompt.md</code>.</p>
 <pre><code class="language-text"># MyIssueDeck: how you track work in this project
 
 The issue tracker of this project is MyIssueDeck. You reach it through the MCP server &quot;issuedeck&quot;.
@@ -369,7 +393,7 @@ My project key is &lt;project-key&gt;.
 
 ## First steps
 1. Call list_projects, then get_project_config for &lt;project-key&gt;. Use only the kinds, statuses and tags it lists.
-2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), stop and tell me. Do not work around it.
+2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), or my project key above is still the text &lt;project-key&gt;, stop and tell me. Do not work around it.
 3. The life cycle below names the statuses proposed, in_progress, blocked, ready_to_ship and done. If the project has no status with one of these names, use the closest one it lists and tell me which.
 4. If a tool call waits for my approval, wait. If I refuse it, do not try the same call again; tell me what you needed.
 
@@ -398,11 +422,45 @@ The status changes at the moment the event happens, never afterwards.
 - Put a token or any other secret into an item, a document or a message.
 </code></pre>
 <h3 id="codex-problems">If it does not work</h3>
-<ul>
-<li>The tools are missing: <code>codex mcp list</code> must show <code>issuedeck</code>. Check the path of the command and that the server is running; in the IDE extension restart the extension.</li>
-<li>A call fails with 401: the token is wrong or has no <code>agent</code> scope; with 404 the project key is wrong.</li>
-<li>A call waits for approval: Codex asks before it uses a tool; approve it, or change the approval setting in the configuration.</li>
-</ul>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Usual cause and what to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The tools are missing in a session, but <code>codex mcp list</code> shows <code>issuedeck</code></td>
+<td>The session started before the configuration was saved, or before the token variable was set. Start a new session; quit Codex completely if you set the variable just now.</td>
+</tr>
+<tr>
+<td>The status in <code>/mcp</code> shows <code>failed</code> with <code>0 tools</code>, or <code>Auth: Unsupported</code></td>
+<td>The entry uses <code>url</code> instead of <code>command</code>, or the program cannot start. Use the entry of step 4 and check the path of <code>command</code>.</td>
+</tr>
+<tr>
+<td>A call fails with 401</td>
+<td><code>ISSUEDECK_TOKEN</code> is not set where Codex was started, or the token is wrong or was regenerated. Set it again and restart Codex.</td>
+</tr>
+<tr>
+<td>A call fails with 403</td>
+<td>The token has no <code>agent</code> scope. Change its scopes in Settings, or make a new one.</td>
+</tr>
+<tr>
+<td>A call fails with 404</td>
+<td>The project key is wrong. See the key in the dashboard address, or call <code>list_projects</code>.</td>
+</tr>
+<tr>
+<td>Codex says the project key is still <code>&lt;project-key&gt;</code></td>
+<td>Fill in the key in <code>AGENTS.md</code>, as in step 6.</td>
+</tr>
+<tr>
+<td>A call waits</td>
+<td>Codex asks before it uses a tool; approve it, or change the approval setting in the configuration.</td>
+</tr>
+</tbody>
+</table>
+<p>To test the server by hand, with the variable set, run in a terminal: <code>curl -s -H &quot;Authorization: Bearer $ISSUEDECK_TOKEN&quot; http://127.0.0.1:8765/api/v1/projects</code>. It must list your projects (in PowerShell use <code>curl.exe</code> and <code>$env:ISSUEDECK_TOKEN</code>).</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <ul>
 <li><strong>Cannot sign in:</strong> use a token with the <code>admin</code> scope; check the token on the Settings page of a working session or in the server configuration.</li>

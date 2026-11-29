@@ -178,7 +178,7 @@ My project key is <project-key>.
 
 ## First steps
 1. Call list_projects, then get_project_config for <project-key>. Use only the kinds, statuses and tags it lists.
-2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), stop and tell me. Do not work around it.
+2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), or my project key above is still the text <project-key>, stop and tell me. Do not work around it.
 3. The life cycle below names the statuses proposed, in_progress, blocked, ready_to_ship and done. If the project has no status with one of these names, use the closest one it lists and tell me which.
 
 ## Finding and creating items
@@ -214,27 +214,41 @@ The status changes at the moment the event happens, never afterwards.
 
 ## 在 Codex 中使用 MyIssueDeck {#codex}
 
-Codex（命令行客户端及其 IDE 扩展）可以通过同一个 MCP 服务器使用这个跟踪器。连接写在 Codex 的配置文件中，Codex 从 `AGENTS.md` 读取长期指令。
+Codex（命令行客户端及其 IDE 扩展）可以通过同一个 MCP 服务器使用这个跟踪器。服务器由 Codex 自己启动，是您电脑上的一个小程序，它再与运行中的 MyIssueDeck 通信。Codex 从它的配置文件读取如何启动服务器，并从 `AGENTS.md` 读取长期指令。
 
 ### 连接 Codex {#codex-connect}
 
-- 开始之前：与 Claude 相同的运行中的服务器、相同的 `agent` 令牌和相同的命令。
-- 用 `codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 --env ISSUEDECK_TOKEN=<您的令牌> -- <Claude 部分中的命令>` 添加服务器，或者按下面所示写入配置文件。
-- 文件是 Codex 主目录中的 `config.toml`（默认为 `~/.codex`；文档没有给出单独的 Windows 路径），或者受信任项目中的 `.codex/config.toml`。命令行客户端和 IDE 扩展共用它。为了不把令牌写进文件，请在 `env_vars` 中列出它的名称，并在环境中设置该变量，而不是写入值（这个键的文档只能以摘要形式读到）。
-- 检查：`codex mcp list`，或在终端界面中用 `/mcp`。在 IDE 扩展中，保存文件后请重启扩展。
+请按这个顺序做这些步骤。
+
+1. **启动 MyIssueDeck**，并记下它的地址，例如 `http://127.0.0.1:8765`。MCP 服务器只能与运行中的服务器通信。
+2. **获取令牌。** 打开“设置”，创建一个 `agent` 权限的访问令牌并复制。有了这个权限，Codex 可以读写条目，但不能登录仪表盘；不需要 `admin`。
+3. **把令牌放进名为 `ISSUEDECK_TOKEN` 的环境变量**，这样就不必写进文件。在 Windows 的 PowerShell 中：`setx ISSUEDECK_TOKEN "<您的令牌>"`。在 macOS 或 Linux 上，把 `export ISSUEDECK_TOKEN="<您的令牌>"` 加到 shell 配置文件中。变量只对之后启动的程序可见：请先完全退出 Codex，并打开一个新终端，再启动它。
+4. **把服务器添加到 Codex 配置文件。** 文件是 Codex 主目录中的 `config.toml`：`~/.codex/config.toml`，在 Windows 上是 `C:\Users\<您>\.codex\config.toml`。写入下面的内容（把 `command` 的路径改成您的安装位置；源码目录的情况见下）：
+
+   ```toml
+   [mcp_servers.issuedeck]
+   # 运行 MCP 服务器的程序：MyIssueDeck 安装目录里的 Python。
+   # Windows: <安装文件夹>\.venv\Scripts\python.exe   macOS/Linux: <安装文件夹>/.venv/bin/python
+   command = 'C:\Utility\MyIssueDeck\.venv\Scripts\python.exe'
+   args = ["-m", "issuedeck.mcp"]
+   # Codex 把这个变量从您的环境传给服务器；值不会保存在这里。
+   env_vars = ["ISSUEDECK_TOKEN"]
+
+   [mcp_servers.issuedeck.env]
+   # 运行中的 MyIssueDeck 的地址，来自第 1 步。
+   ISSUEDECK_BASE_URL = "http://127.0.0.1:8765"
+   ```
+
+   千万不要在这里写 `url = "http://.../mcp"`。MyIssueDeck 没有用于 MCP 的网址：服务器是本地程序，所以条目里要用 `command` 和 `args`。`url` 条目会以令人困惑的 401 或 403 错误失败。从源码目录运行时，用 `command = "uv"` 和 `args = ["--directory", "<文件夹>", "run", "python", "-m", "issuedeck.mcp"]`。也可以让 Codex 来写这个条目：`codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 -- <命令和参数>`。
+5. **重新启动 Codex 并检查。** `codex mcp list` 必须列出 `issuedeck`，在终端界面中 `/mcp` 会列出它的工具。在 IDE 扩展中，保存文件后请重启扩展。工具在会话开始时加载，所以已经打开的会话拿不到它们：请开始一个新会话。
+6. **教 Codex 如何工作。** 把下面的提示词复制到您项目的 `AGENTS.md` 中，并填入项目键。提示词中的名称（`issuedeck`）必须与 `[mcp_servers.issuedeck]` 中的名称一致；如果您选了别的名称，两处都要改。
+
+需要了解：
+
 - Codex 在调用工具之前可能会请求批准。如何设置（`default_tools_approval_mode`，以及单个工具的 `tools.<工具>.approval_mode`）在 Codex 文档中有说明。
-- 教学提示词放在哪里：Codex 读取 `AGENTS.md`（`~/.codex/AGENTS.md` 适用于所有项目；在项目中从项目根目录到当前文件夹，每个文件夹一个文件，越近的越靠后）。总大小有限制，默认 32 KiB。
-- 这些步骤依据 Codex 的文档，核对日期为 2026-11-27。如果某个命令被拒绝，请查看它自己的文档。
-
-```toml
-[mcp_servers.issuedeck]
-command = 'C:\Utility\MyIssueDeck\.venv\Scripts\python.exe'
-args = ["-m", "issuedeck.mcp"]
-env_vars = ["ISSUEDECK_TOKEN"]
-
-[mcp_servers.issuedeck.env]
-ISSUEDECK_BASE_URL = "http://127.0.0.1:8765"
-```
+- `AGENTS.md` 可以放在 `~/.codex`（适用于所有项目）或某个项目中；在项目中 Codex 从项目根目录到当前文件夹读取，每个文件夹一个文件，越近的越靠后。总大小有限制，默认 32 KiB。
+- 受信任的项目可以有自己的 `.codex/config.toml`。
+- 这些步骤依据 Codex 的文档，核对日期为 2026-11-27。如果某个命令或键被拒绝，请查看您所用 Codex 版本的文档。
 
 ### Codex 能做什么 {#codex-tools}
 
@@ -242,7 +256,7 @@ Codex 获得与 Claude 相同的 29 个工具：见[Claude 能做什么](#claude
 
 ### 给 Codex 的示例提示词 {#codex-prompt}
 
-把这段文字复制到您项目的 `AGENTS.md` 中（或者在会话开始时粘贴），并把 `<project-key>` 替换为您项目的键。无论您用哪种语言与 Codex 交流，它都有效。同样的文字也在 `docs/agent-prompts/codex-prompt.md` 中。
+把这段文字复制到您项目的 `AGENTS.md` 中（或者在会话开始时粘贴），并把 `<project-key>` 替换为您项目的键。您可以在仪表盘中项目的地址里找到项目键（`/dashboard/<键>`），或在 `list_projects` 工具的返回中找到。无论您用哪种语言与 Codex 交流，它都有效。同样的文字也在 `docs/agent-prompts/codex-prompt.md` 中。
 
 ```text
 # MyIssueDeck: how you track work in this project
@@ -252,7 +266,7 @@ My project key is <project-key>.
 
 ## First steps
 1. Call list_projects, then get_project_config for <project-key>. Use only the kinds, statuses and tags it lists.
-2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), stop and tell me. Do not work around it.
+2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), or my project key above is still the text <project-key>, stop and tell me. Do not work around it.
 3. The life cycle below names the statuses proposed, in_progress, blocked, ready_to_ship and done. If the project has no status with one of these names, use the closest one it lists and tell me which.
 4. If a tool call waits for my approval, wait. If I refuse it, do not try the same call again; tell me what you needed.
 
@@ -283,9 +297,17 @@ The status changes at the moment the event happens, never afterwards.
 
 ### 如果不起作用 {#codex-problems}
 
-- 工具缺失：`codex mcp list` 必须列出 `issuedeck`。检查命令的路径和服务器是否在运行；在 IDE 扩展中请重启扩展。
-- 调用返回 401：令牌错误或没有 `agent` 权限；返回 404 表示项目键错误。
-- 调用在等待批准：Codex 使用工具前会询问；请批准，或在配置中更改批准设置。
+| 您看到的现象 | 通常的原因和做法 |
+| --- | --- |
+| 会话中缺少工具，但 `codex mcp list` 显示 `issuedeck` | 会话是在保存配置或设置令牌变量之前开始的。请开始新会话；如果刚刚设置了变量，请完全退出 Codex。 |
+| 在 `/mcp` 中状态是 `failed`、`0 tools`，或 `Auth: Unsupported` | 条目用了 `url` 而不是 `command`，或者程序无法启动。请使用第 4 步的条目，并检查 `command` 的路径。 |
+| 调用返回 401 | `ISSUEDECK_TOKEN` 在启动 Codex 的环境中没有设置，或令牌错误、已被重新生成。请重新设置并重启 Codex。 |
+| 调用返回 403 | 令牌没有 `agent` 权限。请在“设置”中修改它的权限，或新建一个。 |
+| 调用返回 404 | 项目键错误。请看仪表盘地址中的键，或调用 `list_projects`。 |
+| Codex 说项目键仍是 `<project-key>` | 请按第 6 步在 `AGENTS.md` 中填入项目键。 |
+| 调用在等待 | Codex 使用工具前会询问；请批准，或在配置中更改批准设置。 |
+
+要手动测试服务器，在设置好变量后，在终端中运行：`curl -s -H "Authorization: Bearer $ISSUEDECK_TOKEN" http://127.0.0.1:8765/api/v1/projects`。它必须列出您的项目（在 PowerShell 中用 `curl.exe` 和 `$env:ISSUEDECK_TOKEN`）。
 
 ## 故障排除 {#troubleshooting}
 

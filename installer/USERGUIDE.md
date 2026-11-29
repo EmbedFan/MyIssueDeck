@@ -175,25 +175,38 @@ token as the server there uses.
 
 ### 5.6 Codex
 
-Codex reads `config.toml` in its home folder (`~/.codex` by default) or `.codex/config.toml` of a
-trusted project; the command line client and the IDE extension share it. Add the server with
-`codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8766 --env
-ISSUEDECK_TOKEN=<token> -- <venv python> -m issuedeck.mcp`, or write it in the file:
+Codex starts the MCP server itself as a local program (stdio). Do not give it a `url`: MyIssueDeck
+has no web address for MCP, and that ends in a confusing 401 or 403 error.
 
-```toml
-[mcp_servers.issuedeck]
-command = 'C:\path\to\venv\Scripts\python.exe'
-args = ["-m", "issuedeck.mcp"]
-env_vars = ["ISSUEDECK_TOKEN"]
+1. Create a token with the `agent` scope in the dashboard (Settings).
+2. Set it in the variable `ISSUEDECK_TOKEN` (PowerShell: `setx ISSUEDECK_TOKEN "<token>"`), then
+   quit Codex completely and open a new terminal. Only programs that start afterwards see it.
+3. Add the server to `config.toml` in the Codex home folder (`~/.codex`, on Windows
+   `C:\Users\<you>\.codex\config.toml`) or to `.codex/config.toml` of a trusted project:
 
-[mcp_servers.issuedeck.env]
-ISSUEDECK_BASE_URL = "http://127.0.0.1:8766"
-```
+   ```toml
+   [mcp_servers.issuedeck]
+   command = 'C:\path\to\venv\Scripts\python.exe'
+   args = ["-m", "issuedeck.mcp"]
+   env_vars = ["ISSUEDECK_TOKEN"]
 
-`env_vars` takes the token from your environment, so the value is not written in the file. Check
-with `codex mcp list` (or `/mcp` in the terminal interface); in the IDE extension restart the
-extension after saving. Codex may ask for approval before it calls a tool. These steps follow the
-Codex documentation checked on 2026-11-27; if a command is refused, read its own documentation.
+   [mcp_servers.issuedeck.env]
+   ISSUEDECK_BASE_URL = "http://127.0.0.1:8766"
+   ```
+
+   `codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8766 -- <venv python> -m
+   issuedeck.mcp` writes the same entry.
+4. Start a new Codex session and check with `codex mcp list` (or `/mcp` in the terminal
+   interface); in the IDE extension restart the extension after saving. Tools are loaded when a
+   session starts.
+5. Put the example prompt in the `AGENTS.md` of your project and fill in the project key; the
+   server name in the prompt must be the name in `[mcp_servers.<name>]`.
+
+`failed (0 tools)` or `Auth: Unsupported` means a `url` entry or a program that cannot start; 401
+means the variable is not set where Codex started or the token is wrong; 403 means the token has no
+`agent` scope; 404 means a wrong project key. Codex may ask for approval before it calls a tool.
+These steps follow the Codex documentation checked on 2026-11-27; if a key is refused, read the
+documentation of your Codex version.
 
 ## 6. Verify the connection
 

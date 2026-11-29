@@ -7,6 +7,17 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Changed
+
+- The Codex part of the help (English; Hungarian and Chinese follow), `docs/mcp-clients.md` and the
+  user guide are now a numbered step-by-step guide (server, `agent` token, `ISSUEDECK_TOKEN` variable,
+  `config.toml` entry, restart and check, `AGENTS.md`). They say that the MCP server is a local
+  program and must not be given a `url`, that the variable is only seen by programs started
+  afterwards, and that the server name in `config.toml` must match the one in the prompt. The
+  troubleshooting is now a table of symptoms (no tools, `failed (0 tools)`, 401, 403, 404). (IS-0020)
+- The example prompts for Claude and Codex stop and tell the user when the project key is still the
+  text `<project-key>`.
+
 ## [0.15.3] - 2026-11-29
 
 ### Added

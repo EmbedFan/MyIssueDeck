@@ -305,7 +305,7 @@ My project key is &lt;project-key&gt;.
 
 ## First steps
 1. Call list_projects, then get_project_config for &lt;project-key&gt;. Use only the kinds, statuses and tags it lists.
-2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), stop and tell me. Do not work around it.
+2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), or my project key above is still the text &lt;project-key&gt;, stop and tell me. Do not work around it.
 3. The life cycle below names the statuses proposed, in_progress, blocked, ready_to_ship and done. If the project has no status with one of these names, use the closest one it lists and tell me which.
 
 ## Finding and creating items
@@ -339,29 +339,53 @@ The status changes at the moment the event happens, never afterwards.
 <li>A dokumentum módosítása ütközéssel hibázik: közben valaki módosította; olvassa be újra, és egyesítse.</li>
 </ul>
 <h2 id="codex">A MyIssueDeck használata Codexszel</h2>
-<p>A Codex (a parancssori kliens és az IDE-bővítmény) ugyanazon az MCP-kiszolgálón keresztül tud dolgozni ezzel a nyilvántartóval. Az összeköttetést a Codex konfigurációs fájljába kell írni, az állandó utasításokat a Codex az <code>AGENTS.md</code> fájlból olvassa.</p>
+<p>A Codex (a parancssori kliens és az IDE-bővítmény) ugyanazon az MCP-kiszolgálón keresztül tud dolgozni ezzel a nyilvántartóval. A kiszolgálót maga a Codex indítja el, kis programként a számítógépén, és az a futó MyIssueDeckkel beszél. Hogy hogyan kell elindítani, azt a Codex a konfigurációs fájljából olvassa, az állandó utasításokat pedig az <code>AGENTS.md</code> fájlból.</p>
 <h3 id="codex-connect">A Codex összekötése</h3>
-<ul>
-<li>Mielőtt hozzákezd: ugyanaz a futó kiszolgáló, ugyanaz az <code>agent</code> token és ugyanaz a parancs, mint a Claude-nál.</li>
-<li>Vegye fel a kiszolgálót így: <code>codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 --env ISSUEDECK_TOKEN=&lt;az-On-tokenje&gt; -- &lt;a Claude-részben szereplő parancs&gt;</code>, vagy írja a konfigurációs fájlba az alább látható módon.</li>
-<li>A fájl a <code>config.toml</code> a Codex saját mappájában (alapértelmezés szerint <code>~/.codex</code>; a dokumentáció nem ad külön Windows-útvonalat), vagy egy megbízott projekt <code>.codex/config.toml</code> fájlja. A parancssori kliens és az IDE-bővítmény közösen használja. Hogy a token ne kerüljön a fájlba, írja be a nevét az <code>env_vars</code> listába, és a változót állítsa be a környezetében az érték beírása helyett (e kulcs dokumentációját csak összefoglalóban lehetett olvasni).</li>
-<li>Ellenőrzés: <code>codex mcp list</code>, vagy <code>/mcp</code> a terminálfelületen. Az IDE-bővítményben a fájl mentése után indítsa újra a bővítményt.</li>
-<li>A Codex jóváhagyást kérhet, mielőtt egy eszközt meghív. Ennek beállítása (<code>default_tools_approval_mode</code>, egy eszközre <code>tools.&lt;eszköz&gt;.approval_mode</code>) a Codex dokumentációjában van leírva.</li>
-<li>Hová kerül a tanító prompt: a Codex az <code>AGENTS.md</code> fájlt olvassa (<code>~/.codex/AGENTS.md</code> minden projektre; a projektben a projekt gyökerétől az aktuális mappáig, mappánként egy fájl, a közelebbiek később). Az együttes méret korlátozott, alapértelmezés szerint 32 KiB.</li>
-<li>Ezek a lépések a Codex dokumentációját követik, 2026-11-27-én ellenőrizve. Ha egy parancsot elutasít, nézze meg a saját dokumentációját.</li>
-</ul>
+<p>Ezeket a lépéseket ebben a sorrendben végezze el.</p>
+<ol>
+<li>
+<p><strong>Indítsa el a MyIssueDecket</strong>, és jegyezze meg a címét, például <code>http://127.0.0.1:8765</code>. Az MCP-kiszolgáló csak futó kiszolgálóval tud beszélni.</p>
+</li>
+<li>
+<p><strong>Szerezzen tokent.</strong> Nyissa meg a Beállításokat, hozzon létre egy <code>agent</code> hatókörű hozzáférési tokent, és másolja ki. Ezzel a hatókörrel a Codex olvashatja és írhatja az elemeket, de nem tud bejelentkezni az irányítópultra; <code>admin</code> nem kell.</p>
+</li>
+<li>
+<p><strong>Tegye a tokent egy <code>ISSUEDECK_TOKEN</code> nevű környezeti változóba</strong>, hogy ne kelljen fájlba írni. Windowson, PowerShellben: <code>setx ISSUEDECK_TOKEN &quot;&lt;az-On-tokenje&gt;&quot;</code>. macOS-en vagy Linuxon írja be az <code>export ISSUEDECK_TOKEN=&quot;&lt;az-On-tokenje&gt;&quot;</code> sort a shell profiljába. A változót csak a később indított programok látják: lépjen ki teljesen a Codexből, és nyisson új terminált, mielőtt újra elindítja.</p>
+</li>
+<li>
+<p><strong>Vegye fel a kiszolgálót a Codex konfigurációs fájljába.</strong> A fájl a <code>config.toml</code> a Codex saját mappájában: <code>~/.codex/config.toml</code>, Windowson <code>C:\Users\&lt;Ön&gt;\.codex\config.toml</code>. Írja bele ezt (a <code>command</code> útvonalát igazítsa a telepítéséhez; forráskönyvtárból futtatva lásd lejjebb):</p>
 <pre><code class="language-toml">[mcp_servers.issuedeck]
+# Az MCP-kiszolgálót futtató program: a MyIssueDeck telepítés Pythonja.
+# Windows: &lt;telepítési mappa&gt;\.venv\Scripts\python.exe   macOS/Linux: &lt;telepítési mappa&gt;/.venv/bin/python
 command = 'C:\Utility\MyIssueDeck\.venv\Scripts\python.exe'
 args = [&quot;-m&quot;, &quot;issuedeck.mcp&quot;]
+# A Codex ezt a változót a környezetéből adja tovább a kiszolgálónak; az érték nincs itt tárolva.
 env_vars = [&quot;ISSUEDECK_TOKEN&quot;]
 
 [mcp_servers.issuedeck.env]
+# A futó MyIssueDeck címe, az 1. lépésből.
 ISSUEDECK_BASE_URL = &quot;http://127.0.0.1:8765&quot;
 </code></pre>
+<p>Soha ne írjon ide <code>url = &quot;http://.../mcp&quot;</code> sort. A MyIssueDecknek nincs webcíme az MCP-hez: a kiszolgáló helyi program, ezért a bejegyzésben <code>command</code> és <code>args</code> kell. Az <code>url</code> bejegyzés zavaros 401-es vagy 403-as hibával elbukik. Forráskönyvtárból futtatva használja a <code>command = &quot;uv&quot;</code> és <code>args = [&quot;--directory&quot;, &quot;&lt;mappa&gt;&quot;, &quot;run&quot;, &quot;python&quot;, &quot;-m&quot;, &quot;issuedeck.mcp&quot;]</code> sorokat. A bejegyzést a Codexszel is megíratheti: <code>codex mcp add issuedeck --env ISSUEDECK_BASE_URL=http://127.0.0.1:8765 -- &lt;parancs és argumentumok&gt;</code>.</p>
+</li>
+<li>
+<p><strong>Indítsa újra a Codexet, és ellenőrizze.</strong> A <code>codex mcp list</code> listájában szerepelnie kell az <code>issuedeck</code> kiszolgálónak, a <code>/mcp</code> a terminálfelületen pedig felsorolja az eszközeit. Az IDE-bővítményben a fájl mentése után indítsa újra a bővítményt. Az eszközök a munkamenet indulásakor töltődnek be, ezért egy már megnyitott munkamenet nem kapja meg őket: indítson újat.</p>
+</li>
+<li>
+<p><strong>Tanítsa meg a Codexet dolgozni.</strong> Másolja az alábbi promptot a projektje <code>AGENTS.md</code> fájljába, és írja be a projektkulcsot. A promptban szereplő név (<code>issuedeck</code>) egyezzen a <code>[mcp_servers.issuedeck]</code> nevével; ha más nevet választott, mindkét helyen írja át.</p>
+</li>
+</ol>
+<p>Jó tudni:</p>
+<ul>
+<li>A Codex jóváhagyást kérhet, mielőtt egy eszközt meghív. Ennek beállítása (<code>default_tools_approval_mode</code>, egy eszközre <code>tools.&lt;eszköz&gt;.approval_mode</code>) a Codex dokumentációjában van leírva.</li>
+<li>Az <code>AGENTS.md</code> lehet a <code>~/.codex</code> mappában (minden projektre) vagy egy projektben; a projektben a Codex a projekt gyökerétől az aktuális mappáig olvassa a fájlokat, mappánként egyet, a közelebbieket később. Az együttes méret korlátozott, alapértelmezés szerint 32 KiB.</li>
+<li>Egy megbízott projektnek saját <code>.codex/config.toml</code> fájlja is lehet.</li>
+<li>Ezek a lépések a Codex dokumentációját követik, 2026-11-27-én ellenőrizve. Ha egy parancsot vagy kulcsot elutasít, nézze meg a saját Codex-verziója dokumentációját.</li>
+</ul>
 <h3 id="codex-tools">Mit tud a Codex</h3>
 <p>A Codex ugyanazt a 29 eszközt kapja, mint a Claude: lásd <a href="#claude-tools">Mit tud a Claude</a>. Ugyanazt a munkamódszert követi.</p>
 <h3 id="codex-prompt">Példa prompt a Codexhez</h3>
-<p>Másolja ezt a szöveget a projektje <code>AGENTS.md</code> fájljába (vagy illessze be a munkamenet elején), és a <code>&lt;project-key&gt;</code> helyére írja a projektje kulcsát. Bármilyen nyelven működik, amelyen a Codexszel beszél. Ugyanez a szöveg a <code>docs/agent-prompts/codex-prompt.md</code> fájlban is megvan.</p>
+<p>Másolja ezt a szöveget a projektje <code>AGENTS.md</code> fájljába (vagy illessze be a munkamenet elején), és a <code>&lt;project-key&gt;</code> helyére írja a projektje kulcsát. A kulcsot a projekt címében találja az irányítópulton (<code>/dashboard/&lt;kulcs&gt;</code>), vagy a <code>list_projects</code> eszköz válaszában. Bármilyen nyelven működik, amelyen a Codexszel beszél. Ugyanez a szöveg a <code>docs/agent-prompts/codex-prompt.md</code> fájlban is megvan.</p>
 <pre><code class="language-text"># MyIssueDeck: how you track work in this project
 
 The issue tracker of this project is MyIssueDeck. You reach it through the MCP server &quot;issuedeck&quot;.
@@ -369,7 +393,7 @@ My project key is &lt;project-key&gt;.
 
 ## First steps
 1. Call list_projects, then get_project_config for &lt;project-key&gt;. Use only the kinds, statuses and tags it lists.
-2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), stop and tell me. Do not work around it.
+2. If the issuedeck tools are missing, or a call fails with 401 (token) or 404 (project key), or my project key above is still the text &lt;project-key&gt;, stop and tell me. Do not work around it.
 3. The life cycle below names the statuses proposed, in_progress, blocked, ready_to_ship and done. If the project has no status with one of these names, use the closest one it lists and tell me which.
 4. If a tool call waits for my approval, wait. If I refuse it, do not try the same call again; tell me what you needed.
 
@@ -398,11 +422,45 @@ The status changes at the moment the event happens, never afterwards.
 - Put a token or any other secret into an item, a document or a message.
 </code></pre>
 <h3 id="codex-problems">Ha nem működik</h3>
-<ul>
-<li>Hiányoznak az eszközök: a <code>codex mcp list</code> listájában szerepelnie kell az <code>issuedeck</code> kiszolgálónak. Ellenőrizze a parancs útvonalát és hogy a kiszolgáló fut-e; az IDE-bővítményben indítsa újra a bővítményt.</li>
-<li>A hívás 401-gyel hibázik: a token rossz, vagy nincs <code>agent</code> hatóköre; 404 esetén a projektkulcs rossz.</li>
-<li>Egy hívás jóváhagyásra vár: a Codex az eszköz használata előtt rákérdez; hagyja jóvá, vagy változtassa meg a jóváhagyási beállítást a konfigurációban.</li>
-</ul>
+<table>
+<thead>
+<tr>
+<th>Amit lát</th>
+<th>Szokásos ok és teendő</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Egy munkamenetből hiányoznak az eszközök, pedig a <code>codex mcp list</code> mutatja az <code>issuedeck</code> kiszolgálót</td>
+<td>A munkamenet a konfiguráció mentése vagy a tokenváltozó beállítása előtt indult. Indítson új munkamenetet; ha a változót épp most állította be, lépjen ki teljesen a Codexből.</td>
+</tr>
+<tr>
+<td>A <code>/mcp</code> állapota <code>failed</code>, <code>0 tools</code>, vagy <code>Auth: Unsupported</code></td>
+<td>A bejegyzés <code>url</code>-t használ <code>command</code> helyett, vagy a program nem indul. Használja a 4. lépés bejegyzését, és ellenőrizze a <code>command</code> útvonalát.</td>
+</tr>
+<tr>
+<td>A hívás 401-gyel hibázik</td>
+<td>Az <code>ISSUEDECK_TOKEN</code> nincs beállítva ott, ahol a Codex indult, vagy a token rossz, esetleg újragenerálták. Állítsa be újra, és indítsa újra a Codexet.</td>
+</tr>
+<tr>
+<td>A hívás 403-mal hibázik</td>
+<td>A tokennek nincs <code>agent</code> hatóköre. Változtassa meg a hatóköreit a Beállításokban, vagy hozzon létre újat.</td>
+</tr>
+<tr>
+<td>A hívás 404-gyel hibázik</td>
+<td>A projektkulcs rossz. Nézze meg a kulcsot az irányítópult címében, vagy hívja meg a <code>list_projects</code> eszközt.</td>
+</tr>
+<tr>
+<td>A Codex szerint a projektkulcs még mindig <code>&lt;project-key&gt;</code></td>
+<td>Írja be a kulcsot az <code>AGENTS.md</code> fájlba, a 6. lépés szerint.</td>
+</tr>
+<tr>
+<td>Egy hívás vár</td>
+<td>A Codex az eszköz használata előtt rákérdez; hagyja jóvá, vagy változtassa meg a jóváhagyási beállítást a konfigurációban.</td>
+</tr>
+</tbody>
+</table>
+<p>A kiszolgáló kézi kipróbálásához, beállított változóval, futtassa egy terminálban: <code>curl -s -H &quot;Authorization: Bearer $ISSUEDECK_TOKEN&quot; http://127.0.0.1:8765/api/v1/projects</code>. Fel kell sorolnia a projektjeit (PowerShellben <code>curl.exe</code> és <code>$env:ISSUEDECK_TOKEN</code> kell).</p>
 <h2 id="troubleshooting">Hibaelhárítás</h2>
 <ul>
 <li><strong>Nem tud bejelentkezni:</strong> használjon <code>admin</code> hatókörű tokent; a tokent egy működő munkamenet Beállítások oldalán vagy a kiszolgáló konfigurációjában ellenőrizheti.</li>
