@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.15.4] - 2026-11-29
+
 ### Changed
 
 - The Codex part of the help (English; Hungarian and Chinese follow), `docs/mcp-clients.md` and the
