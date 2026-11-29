@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-11-29
+
 ### Added
 
 - The GitHub import page shows the projects of the repository without a button press (IS-0018). The server keeps the list in memory and keeps it fresh in the background: every *Minutes between refreshes of the project list* (new setting in *GitHub exports*, default 60, 0 = off, otherwise 5 to 1440) it asks GitHub for the commit the branch points at (one request) and reads the files again only when it changed; an export from this instance marks the list as out of date; opening the page with an old list checks in the background; with no list yet the page starts the listing by itself. A failure keeps the old list, is shown under it and delays the next try (1, 2, 4 ... minutes, at most an hour). The button is now *Refresh the list now*; another revision is read on demand as before. Nothing is written to the project data and nothing runs without the token variable.
