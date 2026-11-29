@@ -334,6 +334,18 @@ class RemoteProject:
     problem: str | None = None
 
 
+async def current_head(
+    settings: GitHubSettings, *, revision: str | None = None,
+    environ: Mapping[str, str] | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> str:
+    """The commit id the revision (default: the branch) points at now: one cheap request, used
+    to find out whether the repository changed since the project list was read (IS-0018)."""
+    revision = _check_revision(revision) or settings.branch
+    async with make_client(settings, environ=environ, transport=transport) as client:
+        return (await client.commit(revision)).sha
+
+
 async def list_projects(
     settings: GitHubSettings, *, revision: str | None = None,
     environ: Mapping[str, str] | None = None,

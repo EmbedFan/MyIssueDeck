@@ -87,6 +87,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "allow_public": False,
         "author_name": "MyIssueDeck",
         "author_email": "issuedeck@users.noreply.github.com",
+        # IS-0018: minutes between background refreshes of the project list (0 = off)
+        "refresh_minutes": 60,
     },
     # FEAT-0014: looking for a newer release of an installed copy (never updates by itself).
     "updates": {

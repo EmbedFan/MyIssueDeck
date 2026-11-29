@@ -97,12 +97,38 @@ def clean_author_email(value: object) -> str:
     return text
 
 
+#: IS-0018: how often the project list of the repository is refreshed in the background.
+DEFAULT_REFRESH_MINUTES = 60
+MIN_REFRESH_MINUTES = 5
+MAX_REFRESH_MINUTES = 1440  # one day
+
+
+def clean_refresh_minutes(value: object) -> int:
+    """Minutes between two background refreshes of the project list: 0 (off) or 5 to 1440."""
+    if isinstance(value, bool) or not isinstance(value, int | float) or int(value) != value:
+        raise InvalidSetting(
+            "minutes between refreshes must be a whole number",
+            details={"field": "refresh_minutes"},
+        )
+    minutes = int(value)
+    if minutes != 0 and not MIN_REFRESH_MINUTES <= minutes <= MAX_REFRESH_MINUTES:
+        raise InvalidSetting(
+            f"minutes between refreshes must be 0 (off) or {MIN_REFRESH_MINUTES} to "
+            f"{MAX_REFRESH_MINUTES}",
+            details={"field": "refresh_minutes"},
+        )
+    return minutes
+
+
 def validate_github(
     group: dict[str, Any], *, bool_check: Callable[[object, str], bool],
 ) -> dict[str, Any]:
     """Check a complete ``github`` group and return it normalised."""
     parse_repository(group.get("repository"))
     return {
+        "refresh_minutes": clean_refresh_minutes(
+            group.get("refresh_minutes", DEFAULT_REFRESH_MINUTES),
+        ),
         "repository": str(group["repository"]).strip(),
         "branch": clean_branch(group.get("branch")),
         "folder": clean_folder(group.get("folder")),

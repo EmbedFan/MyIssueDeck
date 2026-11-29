@@ -36,6 +36,7 @@ change is recorded in the settings audit log.
 | Folder in the repository | a relative path such as `exports/issuedeck`; empty = top level | empty |
 | Name of the token environment variable | an environment variable name | `GITHUB_PAT` |
 | Allow a public repository | on / off | off |
+| Minutes between refreshes of the project list | 0 (off) or 5 to 1440 | 60 |
 | Name and e-mail of the commit author | text | `MyIssueDeck`, `issuedeck@users.noreply.github.com` |
 
 **Test connection** checks, without writing anything: the token variable is set, the repository
@@ -121,7 +122,37 @@ If the token variable is not set on the server the page says so at the top, befo
 pressed: it names the variable, says that the server reads its environment only when it starts (so
 stop and start it again after setting the variable) and links to *Settings, GitHub exports*, where
 the repository and the variable name are chosen. *Test connection* is on the page too. Nothing is
-sent to GitHub when the page opens.
+sent to GitHub when the page opens by the page itself; see *The project list* below for what
+the page's script and the server do afterwards.
+
+### The project list (IS-0018)
+
+The *Import a project* section shows the projects found in the repository **without anybody
+pressing a button**. The server keeps the last list of the configured repository, branch and
+folder in memory (nothing is written to the database or to the project data) and keeps it
+fresh in the background:
+
+- **At start** (after about 20 seconds, and only if the token variable is set) and then every
+  *Minutes between refreshes of the project list* (default 60) the server asks GitHub which
+  commit the branch points at. That is one request. Only if the commit is not the one the list
+  was read from does it read the file list and the manifests again, so an unchanged repository
+  costs one request per interval and a changed one is picked up at the next check.
+- **An export from this instance** marks the list as out of date; it is read again at the next
+  check (within a minute).
+- **When the page is opened** and the list was last checked more than 5 minutes ago, the page
+  shows the cached list at once and the server checks in the background; if there is no list
+  yet (just after a start), the page's script starts the listing by itself, with the usual
+  progress display.
+- **A failure** (offline, rate limit, a wrong token) keeps the old list, is shown under the list
+  with its time, and delays the next try (1, 2, 4 ... minutes, at most one hour); it is logged
+  once per change, not once per try.
+- **The button** is now *Refresh the list now* and reads the repository again at once. A
+  *Revision* (branch, tag or commit) other than the branch is read on demand as before and is
+  neither taken from nor put into the cache. The list shows when it was read and how often it
+  is checked.
+- Setting the minutes to **0** switches the automatic refresh off (the list is then read when
+  the page is opened with no list yet, or when you press the button). The change takes effect
+  without a restart.
 
 ## Exporting
 
@@ -151,8 +182,9 @@ Rules:
 
 ## Importing
 
-- **Dashboard:** *GitHub*, optionally enter a branch, tag or commit, *Load projects from the
-  repository* (key, items, time of the last export), choose one, then *Check the snapshot*. The
+- **Dashboard:** *GitHub*; the projects of the repository are already listed (key, items, time
+  of the last export; *Refresh the list now* reads them again, and you can enter a branch, tag
+  or commit first), choose one, then *Check the snapshot*. The
   preview is the one of [snapshot import](audit-bundles.md#importing-a-snapshot); nothing is
   written until you apply.
 - **Command line:**

@@ -78,13 +78,13 @@
     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ t("github.import_help") }}</p>
     <form method="get" action="/dashboard/github" class="mt-4 flex flex-wrap items-end gap-2"
           data-github-job data-github-url="/dashboard/github/list" data-github-target="#github-import-area"
-          data-github-clears="#github-import-result">
+          data-github-clears="#github-import-result"{% if autostart %} data-github-autostart{% endif %}>
       <input type="hidden" name="load" value="1">
       <div class="min-w-[14rem] flex-1">
         <label for="github-revision" class="{{ label_cls }}">{{ t("github.revision") }}</label>
         <input id="github-revision" name="revision" value="{{ revision }}" autocomplete="off" placeholder="{{ gh.branch }}" class="{{ input_cls }}">
       </div>
-      <button type="submit" class="{{ btn_quiet }}">{{ t("github.load") }}</button>
+      <button type="submit" class="{{ btn_quiet }}">{{ t("github.refresh") if remote is not none else t("github.load") }}</button>
     </form>
     {% include "components/github_status.html" %}
     <div id="github-import-area">{% include "components/github_remote.html" %}</div>

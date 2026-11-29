@@ -346,12 +346,21 @@ async def save_github(
     allow_public: str | None = Form(None),
     author_name: str = Form(""),
     author_email: str = Form(""),
+    refresh_minutes: str = Form(""),
 ):
     group = {
         "repository": repository, "branch": branch, "folder": folder,
         "token_env": token_env, "allow_public": _on(allow_public),
         "author_name": author_name, "author_email": author_email,
     }
+    if refresh_minutes.strip():  # empty: keep the stored value (IS-0018)
+        try:
+            group["refresh_minutes"] = int(refresh_minutes.strip())
+        except ValueError:
+            return await _render_settings(
+                request, error="minutes between refreshes must be a whole number",
+                status_code=422,
+            )
     try:
         _runtime(request).update_settings({"github": group}, actor=ACTOR)
     except InvalidSetting as exc:

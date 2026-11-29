@@ -764,6 +764,14 @@ MESSAGES_HU: dict[str, str] = {
     ),
     "settings.github.author_name": "A commit szerzőjének neve",
     "settings.github.author_email": "A commit szerzőjének e-mail-címe",
+    "settings.github.refresh_minutes": (
+        "A projektlista frissítései közötti percek (0 = ki, egyébként 5–1440)"
+    ),
+    "settings.github.refresh_minutes_help": (
+        "Az importoldalon a projektlista a háttérben készen áll: a kiszolgáló ennyi percenként"
+        " megkérdezi a GitHubtól, melyik commitnál tart az ág (egy kérés), és csak akkor "
+        "olvassa újra a listát, ha változott. A 0 kikapcsolja az automatikus frissítést."
+    ),
     "settings.github.test": "Kapcsolat tesztelése",
     "settings.github.test_title": "Kapcsolatellenőrzés (semmi sem íródott)",
     "settings.github.open_page": "Projektek exportálása és importálása",
@@ -908,6 +916,19 @@ MESSAGES_HU: dict[str, str] = {
     ),
     "github.revision": "Változat (ág, címke vagy commit; üresen: az ág)",
     "github.load": "Projektek betöltése a tárolóból",
+    "github.refresh": "A lista frissítése most",
+    "github.list_updated": "A tárolóból beolvasott projektlista: {when}.",
+    "github.list_auto": (
+        "A lista a háttérben naprakészen marad (ellenőrzés {minutes} percenként, újraolvasás, "
+        "ha a tároló megváltozott)."
+    ),
+    "github.list_auto_off": (
+        "Az automatikus frissítés ki van kapcsolva (Beállítások > GitHub-exportok)."
+    ),
+    "github.list_error": (
+        "Az utolsó ellenőrzés ({when}) sikertelen volt: {message} A fenti lista az utoljára "
+        "beolvasott."
+    ),
     "github.source": "Projekt a tárolóban",
     "github.remote_detail": "{items} elem, exportálva: {when}",
     "github.no_projects": "A tárolóban nem található exportált projekt.",

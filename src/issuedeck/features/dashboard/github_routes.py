@@ -13,6 +13,7 @@ inside the request.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import re
 import secrets
@@ -38,6 +39,7 @@ from issuedeck.features.dashboard.snapshot_routes import (
     _target_key,
 )
 from issuedeck.features.export.snapshot_import import import_snapshot
+from issuedeck.features.github_sync.remote_cache import RemoteListCache
 from issuedeck.features.github_sync.service import (
     ExportReport,
     GitHubSettings,
@@ -71,6 +73,8 @@ class _Env:
     environ: Any
     upload_dir: Any
     t: Callable[..., str]
+    cache: RemoteListCache
+    refresh_minutes: int
 
 
 def _env(request: Request) -> _Env:
@@ -85,7 +89,17 @@ def _env(request: Request) -> _Env:
         environ=getattr(request.app.state, "github_environ", None),
         upload_dir=registry.server.data_dir / UPLOAD_DIR_NAME,
         t=make_translator(language_from_request(request)),
+        cache=_cache(request),
+        refresh_minutes=int(runtime.settings()["github"].get("refresh_minutes", 60)),
     )
+
+
+def _cache(request: Request) -> RemoteListCache:
+    """The project list of the repository (IS-0018); the application makes it at start."""
+    cache = getattr(request.app.state, "github_remote_cache", None)
+    if cache is None:
+        cache = request.app.state.github_remote_cache = RemoteListCache()
+    return cache
 
 
 def _wants_job(request: Request) -> bool:
@@ -114,20 +128,56 @@ async def _export_work(env: _Env, project: str, action: str, progress: Progress)
         raise GitHubConfigError(env.t("github.error.options"))
     session = env.session_factory()
     try:
-        return await export_project(
+        report = await export_project(
             session=session, registry=env.registry, project_key=project,
             settings=env.settings, environ=env.environ, transport=env.transport,
             dry_run=action != "export", runtime=env.runtime, actor=ACTOR, progress=progress,
         )
     finally:
         await session.close()
+    if action == "export":
+        env.cache.invalidate()  # the repository changed: read the project list again (IS-0018)
+    return report
 
 
 async def _list_work(env: _Env, revision: str, progress: Progress) -> list[RemoteProject]:
+    if not revision.strip():
+        # The branch itself: read it again now and keep the result for the page (IS-0018).
+        entry = await env.cache.refresh(
+            env.settings, environ=env.environ, transport=env.transport, force=True,
+            progress=progress,
+        )
+        return entry.projects
     return await list_projects(
         env.settings, revision=revision or None, environ=env.environ,
         transport=env.transport, progress=progress,
     )
+
+
+def _list_meta(env: _Env, revision: str) -> dict[str, Any] | None:
+    """What the page says about the age of the list (only for the branch, not another revision)."""
+    if revision.strip():
+        return None
+    entry = env.cache.get(env.settings)
+    if entry is None:
+        return None
+    return {
+        "updated": _stamp(entry.fetched_at), "checked": _stamp(entry.checked_at),
+        "error": env.cache.error, "error_at": _stamp(env.cache.error_at),
+        "refresh_minutes": env.refresh_minutes,
+    }
+
+
+def _stamp(moment) -> str:
+    return moment.strftime("%Y-%m-%d %H:%M UTC") if moment is not None else ""
+
+
+async def _check_in_background(env: _Env) -> None:
+    """A page was opened and the list is old: look at the repository, the page does not wait."""
+    try:
+        await env.cache.refresh(env.settings, environ=env.environ, transport=env.transport)
+    except Exception:  # noqa: BLE001 - remembered by the cache and shown on the page
+        pass
 
 
 async def _preview_work(
@@ -226,16 +276,36 @@ async def github_page(
     remote: list[RemoteProject] | None = None
     error = None
     status = 200
+    autostart = False
     if load:
         try:
             remote = await _list_work(env, revision, None)
         except IssueDeckError as exc:
             error, status = exc.message, exc.http_status
+    elif not revision.strip():
+        # IS-0018: the list is already there; no button has to be pressed.
+        entry = env.cache.get(env.settings)
+        if entry is not None:
+            remote = entry.projects
+            if env.refresh_minutes and env.cache.should_check_on_open(env.settings):
+                _remember(request, asyncio.create_task(_check_in_background(env)))
+        else:
+            autostart = _token_present(env.settings, env.environ)
     known = {p.key for p in env.registry.all_projects()}
     return _page_context(
         request, env, selected=project if project in known else "",
         remote=remote, revision=revision, error=error, status_code=status,
+        remote_meta=_list_meta(env, revision), autostart=autostart,
     )
+
+
+def _remember(request: Request, task: asyncio.Task) -> None:
+    """Keep a reference to a background task until it is done (the loop holds only a weak one)."""
+    tasks = getattr(request.app.state, "github_background_tasks", None)
+    if tasks is None:
+        tasks = request.app.state.github_background_tasks = set()
+    tasks.add(task)
+    task.add_done_callback(tasks.discard)
 
 
 # ---------------------------------------------------------------------------
@@ -267,6 +337,7 @@ def _fragment(request: Request, env: _Env, job: Job) -> str:
     if job.kind == "list":
         return templates.get_template("components/github_remote.html").render(
             **ctx, remote=job.result["remote"], revision=job.result["revision"],
+            remote_meta=_list_meta(env, job.result["revision"]),
             targets=[(p.key, p.name) for p in env.registry.all_projects()],
             conflict_policies=CONFLICT_POLICIES,
         )

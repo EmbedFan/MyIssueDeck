@@ -3,6 +3,16 @@
 {% set btn_primary = "inline-flex items-center gap-2 px-3 py-2 rounded-md text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-60 disabled:cursor-wait" %}
 {% set label_cls = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5" %}
 {% if remote is not none %}
+  {# IS-0018: how old the list is, and whether the last background check failed #}
+  {% if remote_meta %}
+    <p class="mt-4 text-xs text-gray-500 dark:text-gray-400" data-github-list-age>
+      {{ t("github.list_updated", when=remote_meta.updated) }}
+      {% if remote_meta.refresh_minutes %}{{ t("github.list_auto", minutes=remote_meta.refresh_minutes) }}{% else %}{{ t("github.list_auto_off") }}{% endif %}
+    </p>
+    {% if remote_meta.error %}
+      <p role="status" class="mt-1 text-xs text-amber-700 dark:text-amber-300" data-github-list-error>{{ t("github.list_error", when=remote_meta.error_at, message=remote_meta.error) }}</p>
+    {% endif %}
+  {% endif %}
   {% if remote %}
     <form method="post" action="/dashboard/github/import/preview" class="mt-5 space-y-4" data-github-import-form
           data-github-job data-github-target="#github-import-result">

@@ -123,7 +123,7 @@
 <ul>
 <li><strong>导入文件</strong>读取 CSV、JSON 和 Markdown 任务列表。<strong>导入 GitHub</strong>导入 GitHub 仓库的问题。<strong>导入历史</strong>列出以前的导入。在设置中开启后，这三个入口才会显示在左侧面板中。</li>
 <li><strong>快照</strong>：“导出快照”写出一个 ZIP 文件。“导入快照”在精确预览之后，从快照创建项目或更新项目；对两边都有的事项，可以选择保留项目中的版本、在快照较新时采用快照的版本，或始终采用快照的版本。项目中的内容绝不会被删除。</li>
-<li><strong>GitHub 仓库</strong>：“GitHub”页面把项目导出为仓库中的普通文件，每次导出一个提交，也可以从仓库再导入。请先创建私有仓库，并把对其内容有读写权限的令牌放入设置中指定的环境变量（默认 <code>GITHUB_PAT</code>）。页面在工作时会显示每一步，并且不会刷新。</li>
+<li><strong>GitHub 仓库</strong>：“GitHub”页面把项目导出为仓库中的普通文件，每次导出一个提交，也可以从仓库再导入。请先创建私有仓库，并把对其内容有读写权限的令牌放入设置中指定的环境变量（默认 <code>GITHUB_PAT</code>）。页面在工作时会显示每一步，并且不会刷新。打开导入部分时，仓库中的项目列表已经在那里：服务器会在后台保持其最新（默认每 60 分钟，可在设置中更改；只有仓库发生变化时才重新读取文件），“Refresh the list now”会立即重新读取。</li>
 <li>命令行中也有相同的功能：<code>issuedeck export-audit-bundle</code>、<code>import-audit-bundle</code>、<code>github-test</code>、<code>github-list</code>、<code>github-export</code>、<code>github-import</code>。</li>
 </ul>
 <h2 id="updating">更新 MyIssueDeck</h2>

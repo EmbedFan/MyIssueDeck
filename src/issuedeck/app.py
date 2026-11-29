@@ -38,6 +38,7 @@ from issuedeck.features.dashboard.settings_routes import router as settings_rout
 from issuedeck.features.dashboard.snapshot_routes import router as snapshot_router
 from issuedeck.features.documents.routes import item_router as item_documents_router
 from issuedeck.features.documents.routes import router as documents_router
+from issuedeck.features.github_sync.remote_cache import RemoteListCache, remote_list_config
 from issuedeck.features.images.routes import item_router as item_images_router
 from issuedeck.features.images.routes import router as images_router
 from issuedeck.features.items.models import Item
@@ -117,14 +118,22 @@ def create_app(server_toml: Path | str) -> FastAPI:
         # Looking for a newer release (FEAT-0014): only an installed copy asks GitHub, and it
         # never updates by itself.
         update_check = asyncio.create_task(app.state.update_service.run_periodic())
+        # The project list of the GitHub repository is kept ready for the import page (IS-0018);
+        # it only runs when the token variable is set, and it never writes project data.
+        remote_list = asyncio.create_task(
+            app.state.github_remote_cache.run_periodic(lambda: remote_list_config(app)),
+        )
         yield
         watcher.cancel()
         update_check.cancel()
+        remote_list.cancel()
         get_bus().close()  # end the open event streams so shutdown is not held up
         with suppress(asyncio.CancelledError):
             await watcher
         with suppress(asyncio.CancelledError):
             await update_check
+        with suppress(asyncio.CancelledError):
+            await remote_list
         await engine.dispose()
 
     app = FastAPI(title="IssueDeck", version=__version__, lifespan=lifespan)
@@ -142,6 +151,7 @@ def create_app(server_toml: Path | str) -> FastAPI:
 
     runtime_settings = RuntimeSettings(server_cfg.data_dir)
     app.state.runtime_settings = runtime_settings
+    app.state.github_remote_cache = RemoteListCache()
     app.state.server_toml = Path(server_toml)
     app.state.update_service = UpdateService(
         data_dir=server_cfg.data_dir,

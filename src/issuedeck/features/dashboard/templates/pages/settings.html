@@ -319,6 +319,12 @@
           <input id="github-author-email" name="author_email" value="{{ gh.author_email }}" autocomplete="off" class="{{ input_cls }}">
         </div>
       </div>
+      <div>
+        <label for="github-refresh-minutes" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">{{ t("settings.github.refresh_minutes") }}</label>
+        <input id="github-refresh-minutes" name="refresh_minutes" type="number" min="0" max="1440" step="1"
+               value="{{ gh.refresh_minutes }}" class="{{ input_cls }}" style="max-width: 10rem">
+        <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">{{ t("settings.github.refresh_minutes_help") }}</p>
+      </div>
       <label class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
         <input type="checkbox" name="allow_public" value="1" {% if gh.allow_public %}checked{% endif %}>
         {{ t("settings.github.allow_public") }}

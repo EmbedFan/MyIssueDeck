@@ -14,6 +14,7 @@
  *   data-github-target   selector of the element that receives the result
  *   data-github-clears   selector of an element to empty when the job is done
  *   data-github-clear    on a link or button: empty the element it names
+ *   data-github-autostart on a job form: send it once when the page opens (IS-0018)
  */
 (function () {
   'use strict';
@@ -194,6 +195,16 @@
       if (area) area.textContent = '';
     }
   });
+
+  // IS-0018: a form marked data-github-autostart starts itself when the page opens, so that the
+  // list of projects of the repository is there without anybody pressing the button.
+  function autostart() {
+    Array.prototype.forEach.call(
+      document.querySelectorAll('form[data-github-job][data-github-autostart]'),
+      function (form) { run(form, null); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autostart);
+  else autostart();
 
   document.addEventListener('submit', function (event) {
     var form = event.target;
