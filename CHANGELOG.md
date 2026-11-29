@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-11-29
+
 ### Added
 
 - Tooltips (IS-0017). The version box shows the version and when the last update check was made
