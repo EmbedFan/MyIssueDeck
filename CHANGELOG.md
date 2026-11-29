@@ -11,7 +11,7 @@ versioning once public releases begin.
 
 ### Changed
 
-- The Codex part of the help (English; Hungarian and Chinese follow), `docs/mcp-clients.md` and the
+- The Codex part of the help (English, Hungarian and Chinese), `docs/mcp-clients.md` and the
   user guide are now a numbered step-by-step guide (server, `agent` token, `ISSUEDECK_TOKEN` variable,
   `config.toml` entry, restart and check, `AGENTS.md`). They say that the MCP server is a local
   program and must not be given a `url`, that the variable is only seen by programs started
