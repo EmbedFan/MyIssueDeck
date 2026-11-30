@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.15.5] - 2026-11-30
+
 ### Added
 
 - The item page shows an *Open* button next to *Remove link* for every linked document and image
