@@ -65,7 +65,8 @@
   {% else %}
     <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-images-grid>
       {% for image in images %}
-        <li class="rounded-md border border-ledger-line dark:border-ledger-darkLine bg-white dark:bg-ledger-darkPanel overflow-hidden"
+        <li id="image-{{ image.id }}"
+            class="rounded-md border border-ledger-line dark:border-ledger-darkLine bg-white dark:bg-ledger-darkPanel overflow-hidden target:ring-2 target:ring-primary-500"
             data-image-id="{{ image.id }}">
           {# A white box, because an SVG often has a transparent background. #}
           <a href="/dashboard/{{ project_key }}/images/{{ image.id }}/file" target="_blank" rel="noopener"

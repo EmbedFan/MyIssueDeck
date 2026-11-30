@@ -416,6 +416,7 @@ MESSAGES_HU: dict[str, str] = {
     "images.download": "Letöltés",
     "images.delete": "Törlés",
     "images.open": "Megnyitás új oldalon",
+    "images.open_page": "Megnyitás",
     "images.delete_confirm": "Törli ezt a képet? Ez nem vonható vissza.",
     "images.uploaded": "Feltöltve: {names}",
     "images.deleted": "{id} törölve.",

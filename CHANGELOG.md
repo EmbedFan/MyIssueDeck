@@ -7,6 +7,12 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Added
+
+- The item page shows an *Open* button next to *Remove link* for every linked document and image
+  (IS-0021). For a document it opens the document page; for an image it opens the Images page at
+  that image, which is highlighted (the cards now have an `image-<id>` anchor).
+
 ## [0.15.4] - 2026-11-29
 
 ### Changed

@@ -157,6 +157,8 @@ async def test_the_item_page_shows_linked_documents_and_offers_the_others(world)
     assert f'data-linked-document="{first}"' in page.text
     assert f'href="{DASH}/documents/{first}"' in page.text and "A title" in page.text
     assert f'action="{DASH}/items/{local_id}/documents/{first}/unlink"' in page.text
+    assert f'data-open-linked-document="{first}"' in page.text  # the Open button
+    assert f'data-open-linked-document="{second}"' not in page.text
     select = page.text.split('id="link_document_id"')[1].split("</select>")[0]
     assert second in select and first not in select
 

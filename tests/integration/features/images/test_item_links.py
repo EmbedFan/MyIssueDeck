@@ -162,6 +162,11 @@ async def test_the_item_page_shows_linked_images_and_offers_the_others(world):
     select = page.text.split('id="link_image_id"')[1].split("</select>")[0]
     assert second in select and first not in select
     assert '"example"' in page.text  # the Markdown renderer is told the project
+    assert f'href="{DASH}/images#image-{first}"' in page.text  # the Open button
+    assert f"data-open-linked-image=\"{second}\"" not in page.text
+
+    images_page = await dash.get(f"{DASH}/images")
+    assert f'id="image-{first}"' in images_page.text
 
 
 async def test_the_item_page_links_and_unlinks_images(world):
