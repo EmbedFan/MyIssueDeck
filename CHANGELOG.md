@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.15.6] - 2026-11-30
+
 ### Changed
 
 - Dashboard usability (IS-0022). Linking or unlinking a document or an image on the item page keeps
