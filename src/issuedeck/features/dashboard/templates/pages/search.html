@@ -3,7 +3,7 @@
 {% block title %}{{ t("page.search.title") }} — {{ project.name }} — IssueDeck{% endblock %}
 
 {% block scripts %}
-<script src="/dashboard/static/js/search_builder.js"></script>
+<script src="/dashboard/static/js/search_builder.js?v={{ app_version }}"></script>
 {% endblock %}
 
 {% block content %}

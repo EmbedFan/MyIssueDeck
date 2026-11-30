@@ -7,6 +7,13 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Fixed
+
+- The copy icon of the document view (IS-0022) is in its own row at the right above the text, so it can
+  never cover the first heading. The stylesheet and the scripts of the dashboard now have the version in
+  their address (`?v=<version>`), so a browser loads the new files after an update instead of using
+  its cached copy (a new style could be missing until a forced refresh).
+
 ## [0.15.6] - 2026-11-30
 
 ### Changed

@@ -168,8 +168,9 @@ async def test_the_view_page_hands_the_text_to_the_safe_renderer(shell):
     assert 'id="md-rendered" class="md-content"' in page.text
     assert 'window.renderMarkdown(JSON.parse(sourceEl.textContent), "example")' in page.text
     assert "plan.md" in page.text and "DOC-0001" in page.text
-    # IS-0022: the copy icon in the upper right corner copies the same embedded text
-    assert 'id="copy-markdown"' in page.text and "absolute top-2 right-2" in page.text
+    # IS-0022: the copy icon has its own row above the rendered text (it cannot cover it)
+    assert page.text.index('id="copy-markdown"') < page.text.index('id="md-rendered"')
+    assert 'id="copy-markdown"' in page.text and '<div class="flex justify-end mb-2">' in page.text
     assert "navigator.clipboard.writeText" in page.text and "execCommand('copy')" in page.text
     assert "Copied to the clipboard" in page.text
 

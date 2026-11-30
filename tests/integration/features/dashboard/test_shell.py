@@ -461,7 +461,10 @@ async def test_the_item_page_loads_the_filter_and_scroll_scripts(shell):
 
     page = await client.get(f"/dashboard/example/items/{local_id}")
 
-    assert "/dashboard/static/js/filter_select.js" in page.text
+    assert "/dashboard/static/js/filter_select.js?v=" in page.text
+    # IS-0022: the stylesheet and the scripts carry the version, so an update is never served from
+    # the browser cache
+    assert f'/dashboard/static/css/dashboard.css?v={__version__}"' in page.text
     assert "issuedeck-keep-scroll" in page.text
     script = await client.get("/dashboard/static/js/filter_select.js")
     assert script.status_code == 200 and "select[data-filterable]" in script.text

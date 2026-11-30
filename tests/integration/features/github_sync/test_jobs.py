@@ -216,7 +216,7 @@ async def test_the_page_marks_its_forms_as_jobs_with_a_status_panel_per_section(
     assert re.search(r'<form[^>]*action="/dashboard/github/export"[^>]*data-github-job', html)
     assert 'data-github-url="/dashboard/github/list"' in html
     assert 'id="github-export-result"' in html and 'id="github-import-result"' in html
-    assert 'src="/dashboard/static/js/github.js"' in html
+    assert 'src="/dashboard/static/js/github.js?v=' in html
     assert "animate-spin" in html  # the busy indicator
 
 
