@@ -162,11 +162,25 @@ async def test_the_item_page_shows_linked_images_and_offers_the_others(world):
     select = page.text.split('id="link_image_id"')[1].split("</select>")[0]
     assert second in select and first not in select
     assert '"example"' in page.text  # the Markdown renderer is told the project
-    assert f'href="{DASH}/images#image-{first}"' in page.text  # the Open button
+    assert f'href="{DASH}/images/{first}"' in page.text  # the Open button (IS-0022: the image page)
     assert f"data-open-linked-image=\"{second}\"" not in page.text
+    assert "data-keep-scroll" in page.text  # IS-0022: link and unlink keep the scroll position
+    select_tag = page.text.split('<select id="link_image_id"')[1].split(">")[0]
+    assert "data-filterable" in select_tag  # IS-0022: the filter field
 
-    images_page = await dash.get(f"{DASH}/images")
-    assert f'id="image-{first}"' in images_page.text
+
+async def test_the_image_page_has_a_save_as_button(world):
+    api, dash, _server = world
+    image = await _image(api)
+
+    page = await dash.get(f"{DASH}/images/{image}")
+
+    assert page.status_code == 200
+    assert f'href="{DASH}/images/{image}/file?download=true"' in page.text
+    assert "data-save-as" in page.text
+    saved = await dash.get(f"{DASH}/images/{image}/file?download=true")
+    assert saved.headers["content-disposition"].startswith("attachment")
+    assert (await dash.get(f"{DASH}/images/IMG-0099")).status_code == 404
 
 
 async def test_the_item_page_links_and_unlinks_images(world):

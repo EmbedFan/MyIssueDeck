@@ -168,6 +168,10 @@ async def test_the_view_page_hands_the_text_to_the_safe_renderer(shell):
     assert 'id="md-rendered" class="md-content"' in page.text
     assert 'window.renderMarkdown(JSON.parse(sourceEl.textContent), "example")' in page.text
     assert "plan.md" in page.text and "DOC-0001" in page.text
+    # IS-0022: the copy icon in the upper right corner copies the same embedded text
+    assert 'id="copy-markdown"' in page.text and "absolute top-2 right-2" in page.text
+    assert "navigator.clipboard.writeText" in page.text and "execCommand('copy')" in page.text
+    assert "Copied to the clipboard" in page.text
 
 
 async def test_an_empty_document_shows_the_empty_text(shell):
@@ -177,6 +181,7 @@ async def test_an_empty_document_shows_the_empty_text(shell):
     page = await client.get(f"{PAGE}/DOC-0001")
 
     assert "data-document-empty" in page.text and 'id="md-source"' not in page.text
+    assert 'id="copy-markdown"' not in page.text  # nothing to copy
 
 
 async def test_the_edit_page_saves_a_new_revision(shell):

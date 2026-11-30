@@ -7,6 +7,21 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Changed
+
+- Dashboard usability (IS-0022). Linking or unlinking a document or an image on the item page keeps
+  the scroll position (it no longer jumps to the top). Ctrl-S on the create page now creates the item in
+  the background and keeps the editor open, which then becomes the edit form of the new item (no reload, no
+  scrolling); the Create button works as before. The image, document and *insert image* pickers have a filter
+  field before the list that keeps only the entries that contain the typed text (case-insensitive).
+
+### Added
+
+- The document view has a copy icon in its upper right corner that puts the full Markdown text on the
+  clipboard (also for a revision view); it shows *Copied to the clipboard* (IS-0022).
+- An image page (`/dashboard/<project>/images/<id>`) with a large preview and a *Save as* button that uses the
+  browser's download; the *Open* button of a linked image on the item page opens it (IS-0022).
+
 ## [0.15.5] - 2026-11-30
 
 ### Added

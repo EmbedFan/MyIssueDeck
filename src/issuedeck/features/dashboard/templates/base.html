@@ -194,6 +194,33 @@
     })();
   </script>
 
+  <script>
+    // IS-0022: a form marked data-keep-scroll (link / unlink buttons) answers with a redirect to the
+    // same page; the page is then shown at the position it was left, not from the top.
+    (function () {
+      var KEY = 'issuedeck-keep-scroll';
+      document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form || !form.hasAttribute || !form.hasAttribute('data-keep-scroll')) return;
+        try {
+          sessionStorage.setItem(KEY, JSON.stringify({
+            path: window.location.pathname, y: window.scrollY || window.pageYOffset || 0
+          }));
+        } catch (e) {}
+      });
+      try {
+        var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+        sessionStorage.removeItem(KEY);
+        if (saved && saved.path === window.location.pathname) {
+          if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+          var restore = function () { window.scrollTo(0, saved.y); };
+          restore();
+          window.addEventListener('load', restore);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <style>
     [x-cloak] { display: none !important; }
 
@@ -448,6 +475,7 @@
 
   {% if update_banner is defined and update_banner %}{% include "components/update_dialog.html" %}{% endif %}
   <script src="/dashboard/static/js/updates.js" defer></script>
+  <script src="/dashboard/static/js/filter_select.js" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

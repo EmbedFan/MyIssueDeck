@@ -94,6 +94,25 @@ async def upload_images(project_key: str, request: Request,
                        uploaded=uploaded, errors=errors)
 
 
+@router.get("/{project_key}/images/{image_id}")
+async def image_page(project_key: str, image_id: str, request: Request):
+    """One image: a large preview and a Save as button (the browser's download)."""
+    image = _service(request).get(project_key, image_id)
+    links, session = link_service(request)
+    try:
+        linked = (await links.counts(project_key)).get(image_id, 0)
+    finally:
+        await session.close()
+    return render(
+        "pages/image_view.html", request,
+        **_ctx(request, project_key),
+        active_page="images",
+        image=image,
+        linked=linked,
+        human_size=human_size,
+    )
+
+
 @router.get("/{project_key}/images/{image_id}/file")
 async def image_file(project_key: str, image_id: str, request: Request,
                      download: bool = False):

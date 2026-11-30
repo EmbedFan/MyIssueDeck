@@ -373,6 +373,9 @@ MESSAGES_HU: dict[str, str] = {
     "documents.actor": "Ki",
     "documents.edit": "Szerkesztés",
     "documents.download": "Letöltés",
+    "documents.copy": "A Markdown szöveg vágólapra másolása",
+    "documents.copied": "Vágólapra másolva",
+    "documents.copy_failed": "A másolás nem sikerült",
     "documents.delete": "Törlés",
     "documents.delete_confirm": (
         "Törli a(z) {name} dokumentumot? Minden változata is törlődik. Ez nem vonható vissza."
@@ -417,6 +420,9 @@ MESSAGES_HU: dict[str, str] = {
     "images.delete": "Törlés",
     "images.open": "Megnyitás új oldalon",
     "images.open_page": "Megnyitás",
+    "images.back": "Vissza a képekhez",
+    "images.save_as": "Mentés másként",
+    "filter.placeholder": "Írjon a lista szűréséhez",
     "images.delete_confirm": "Törli ezt a képet? Ez nem vonható vissza.",
     "images.uploaded": "Feltöltve: {names}",
     "images.deleted": "{id} törölve.",

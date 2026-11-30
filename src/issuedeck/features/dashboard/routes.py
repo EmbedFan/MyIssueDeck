@@ -2444,6 +2444,10 @@ async def create_item_submit(
     finally:
         await session.close()
 
+    # Ctrl-S on the create page (IS-0022): created in the background, the editor stays open.
+    if request.headers.get("x-requested-with") == "fetch":
+        return JSONResponse({"ok": True, "local_id": item.local_id})
+
     return RedirectResponse(
         url=f"/dashboard/{project_key}/items/{item.local_id}",
         status_code=303,

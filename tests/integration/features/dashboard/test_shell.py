@@ -421,10 +421,50 @@ async def test_ctrl_s_is_wired_on_both_pages_but_saves_in_place_only_on_the_edit
         assert f'@keydown.{key}.s.window.prevent="quickSave()"' not in create.text
         assert f'@keydown.{key}.s.window.prevent="createSave()"' not in edit.text
     assert "data-save-status" in edit.text
-    assert "data-save-status" not in create.text
     # the create handler validates, guards against a second press and submits the form
     assert "createSave()" in create.text and "form.reportValidity()" in create.text
-    assert "form.requestSubmit()" in create.text
+    # IS-0022: it creates in the background and turns the form into the edit form of the new item
+    assert "form.requestSubmit();" not in create.text
+    assert "X-Requested-With" in create.text and "history.replaceState" in create.text
+    assert "this.quickSave()" in create.text
+    assert "data-save-status" in create.text
+
+
+async def test_ctrl_s_on_the_create_page_creates_in_the_background(shell):
+    """IS-0022: a fetch create answers with JSON, not a redirect; the button still redirects."""
+    client, _app, _tmp = shell
+
+    response = await client.post(
+        "/dashboard/example/items-new",
+        data={"kind": "feature", "title": "Created by Ctrl-S", "applies_to": "main"},
+        headers={"X-Requested-With": "fetch", "Accept": "application/json"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 200
+    local_id = response.json()["local_id"]
+    assert response.json() == {"ok": True, "local_id": local_id}
+    assert "Created by Ctrl-S" in (await client.get(f"/dashboard/example/items/{local_id}")).text
+    # the next Ctrl-S goes to the edit URL the page switched to
+    again = await client.post(
+        f"/dashboard/example/items/{local_id}/edit",
+        data={"title": "Renamed", "applies_to": "main"},
+        headers={"X-Requested-With": "fetch", "Accept": "application/json"},
+        follow_redirects=False,
+    )
+    assert again.status_code == 200
+
+
+async def test_the_item_page_loads_the_filter_and_scroll_scripts(shell):
+    client, _app, _tmp = shell
+    local_id = await _create_item(client)
+
+    page = await client.get(f"/dashboard/example/items/{local_id}")
+
+    assert "/dashboard/static/js/filter_select.js" in page.text
+    assert "issuedeck-keep-scroll" in page.text
+    script = await client.get("/dashboard/static/js/filter_select.js")
+    assert script.status_code == 200 and "select[data-filterable]" in script.text
 
 
 async def test_ctrl_s_save_returns_json_and_keeps_the_editor_open(shell):
