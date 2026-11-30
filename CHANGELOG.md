@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.15.7] - 2026-11-30
+
 ### Fixed
 
 - The copy icon of the document view (IS-0022) is in its own row at the right above the text, so it can
