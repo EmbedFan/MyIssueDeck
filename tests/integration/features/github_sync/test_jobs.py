@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from issuedeck.features.dashboard import github_routes
-from issuedeck.features.dashboard.github_jobs import JobBusy, JobStore
+from issuedeck.features.dashboard.github_jobs import Job, JobBusy, JobStore
 from issuedeck.features.dashboard.i18n import DASHBOARD_LANG_COOKIE
 
 from .fake_github import TOKEN
@@ -289,3 +289,70 @@ async def test_finished_jobs_are_forgotten_after_a_while(monkeypatch):
     monkeypatch.setattr(github_jobs, "MAX_AGE_SECONDS", -1)
     store.start("list", "", quick)  # starting a job prunes the old ones
     assert store.get(job.id) is None
+
+
+# ---------------------------------------------------------------------------
+# IS-0023: one row for a run of files of one type
+# ---------------------------------------------------------------------------
+
+def test_a_grouped_step_replaces_the_step_before_it_with_the_same_name_and_group():
+    job = Job(id="j", kind="k", key="")
+    job.step("downloading", i=1, n=5, file="documents.json", group=None)
+    job.step("downloading", i=2, n=5, file="documents/DOC-0001.json", group="documents")
+    job.step("downloading", i=3, n=5, file="documents/DOC-0002.json", group="documents")
+    job.step("downloading", i=4, n=5, file="images/a.svg", group="images")
+    job.step("downloading", i=5, n=5, file="items.json", group=None)
+    job.step("downloading", i=6, n=6, file="manifest.json")
+
+    assert [params["file"] for _, params in job.steps] == [
+        "documents.json", "documents/DOC-0002.json", "images/a.svg", "items.json",
+        "manifest.json"]
+    # a step without a group is never replaced, and another name never replaces a group row
+    job.step("checking")
+    job.step("downloading", i=7, n=7, file="x", group="documents")
+    assert [name for name, _ in job.steps][-2:] == ["checking", "downloading"]
+
+
+async def test_the_dashboard_job_lists_one_row_for_all_documents(env):  # noqa: F811
+    """IS-0023, through the real routes: 30 documents do not make 30 rows."""
+    from issuedeck.features.documents.service import DocumentService
+
+    client, _, _, registry, _, app, tmp_path = env
+    app.state.documents_dir = tmp_path / "data" / "documents"
+    documents = DocumentService(app.state.documents_dir, registry)
+    for number in range(30):
+        documents.create("p", f"Doc {number}.md", f"# {number}\n")
+
+    exported = await _job(client, "/dashboard/github/export",
+                          {"project": "p", "action": "export"})
+    assert exported["state"] == "done"
+    uploads = [step for step in exported["steps"] if step.startswith("Uploading file")]
+    assert sum("(documents/DOC-" in step for step in uploads) == 1
+    assert "(documents/DOC-0030.json)" in " ".join(uploads)
+
+    data = {"source": "p", "revision": "", "mode": "create", "new_key": "restored",
+            "target": "", "conflict": "keep"}
+    preview = await _job(client, "/dashboard/github/import/preview", data)
+    assert preview["state"] == "done" and preview["steps"][-1] == "Checking the content"
+    downloads = [step for step in preview["steps"] if step.startswith("Downloading file")]
+    assert sum("(documents/DOC-" in step for step in downloads) == 1
+    assert len(preview["steps"]) <= 16
+
+
+async def test_the_grouped_documents_row_follows_the_language(env):  # noqa: F811
+    """IS-0023: the in-place row is translated like every other step."""
+    from issuedeck.features.documents.service import DocumentService
+
+    client, _, _, registry, _, app, tmp_path = env
+    app.state.documents_dir = tmp_path / "data" / "documents"
+    documents = DocumentService(app.state.documents_dir, registry)
+    for number in range(12):
+        documents.create("p", f"Doc {number}.md", f"# {number}\n")
+    client.cookies.set(DASHBOARD_LANG_COOKIE, "hu")
+
+    done = await _job(client, "/dashboard/github/export", {"project": "p", "action": "export"})
+
+    uploads = [step for step in done["steps"] if "fájl feltöltése" in step]
+    documents_rows = [step for step in uploads if "documents/DOC-" in step]
+    assert len(documents_rows) == 1 and documents_rows[0].endswith("documents/DOC-0012.json")
+    assert "Commit létrehozása" in done["steps"]

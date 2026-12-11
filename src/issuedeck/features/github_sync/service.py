@@ -27,7 +27,7 @@ from issuedeck.core.config import ConfigRegistry
 from issuedeck.core.errors import GitHubConfigError, GitHubError, SnapshotInvalid
 from issuedeck.core.github_settings import parse_repository
 from issuedeck.core.runtime_settings import RuntimeSettings
-from issuedeck.features.documents.bundle import is_snapshot_document_name
+from issuedeck.features.documents.bundle import is_document_file, is_snapshot_document_name
 from issuedeck.features.export.md_bundle import export_audit_bundle
 from issuedeck.features.export.snapshot_import import (
     MAX_UNCOMPRESSED_BYTES,
@@ -35,7 +35,7 @@ from issuedeck.features.export.snapshot_import import (
     import_snapshot,
 )
 from issuedeck.features.github_sync.client import GitHubClient, git_blob_sha
-from issuedeck.features.images.bundle import is_snapshot_image_name
+from issuedeck.features.images.bundle import is_image_file, is_snapshot_image_name
 from issuedeck.features.search.saved import is_snapshot_searches_name
 
 REQUIRED_FILES = (
@@ -68,6 +68,16 @@ Progress = Callable[..., None] | None
 def _say(progress: Progress, step: str, /, **details: object) -> None:
     if progress is not None:
         progress(step, **details)
+
+
+def _file_group(name: str) -> str | None:
+    """The type of a file that a project has many of (IS-0023); the progress shows one row for
+    the whole run. A file that is alone of its type has no group and keeps its own row."""
+    if is_document_file(name):
+        return "documents"
+    if is_image_file(name):
+        return "images"
+    return None
 
 
 @dataclass(frozen=True)
@@ -295,7 +305,8 @@ async def export_project(
 
         blobs: dict[str, str] = {}
         for index, name in enumerate(changed, 1):
-            _say(progress, "uploading", i=index, n=len(changed), file=name)
+            _say(progress, "uploading", i=index, n=len(changed), file=name,
+                 group=_file_group(name))
             blobs[prefix + name] = await client.create_blob(files[name])
         _say(progress, "committing")
         tree_sha = await client.create_tree(head.tree_sha, blobs)
@@ -368,7 +379,8 @@ async def list_projects(
                 manifests[parts[0]] = entry.sha
         found: list[RemoteProject] = []
         for index, (key, sha) in enumerate(sorted(manifests.items()), 1):
-            _say(progress, "reading_manifests", i=index, n=len(manifests), project=key)
+            _say(progress, "reading_manifests", i=index, n=len(manifests), project=key,
+                 group="projects")
             try:
                 manifest = json.loads((await client.blob(sha)).decode("utf-8"))
                 found.append(RemoteProject(
@@ -415,7 +427,8 @@ async def fetch_snapshot(
             )
         contents: dict[str, bytes] = {}
         for index, (name, entry) in enumerate(sorted(wanted.items()), 1):
-            _say(progress, "downloading", i=index, n=len(wanted), file=name)
+            _say(progress, "downloading", i=index, n=len(wanted), file=name,
+                 group=_file_group(name))
             contents[name] = await client.blob(entry.sha)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as bundle:

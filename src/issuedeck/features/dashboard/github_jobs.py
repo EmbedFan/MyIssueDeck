@@ -46,8 +46,18 @@ class Job:
     task: asyncio.Task | None = field(default=None, repr=False)
 
     def step(self, step: str, /, **params: Any) -> None:
-        """Report a step; usable as the ``progress`` callback of the services."""
-        self.steps.append((step, params))
+        """Report a step; usable as the ``progress`` callback of the services.
+
+        A step with a ``group`` replaces the step before it when that one has the same name and
+        group (IS-0023): a long run of files of one type (the documents of a project) is one row
+        that is updated in place, not one row per file.
+        """
+        group = params.get("group")
+        if group and self.steps and self.steps[-1][0] == step \
+                and self.steps[-1][1].get("group") == group:
+            self.steps[-1] = (step, params)
+        else:
+            self.steps.append((step, params))
 
     @property
     def elapsed(self) -> float:

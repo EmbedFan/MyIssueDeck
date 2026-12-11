@@ -7,6 +7,14 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Fixed
+
+- The progress list of the GitHub export, import and project list (IS-0023) no longer has one row for
+  every file. The files of one type that a project has many of (its documents, its images) are one row
+  that is updated in place ("Downloading file 14 of 47 (documents/DOC-0012.json)"), and so are the
+  projects read for the list. A file that is alone of its type keeps its own row. The list is as long as
+  the number of file types, not the number of documents.
+
 ## [0.15.7] - 2026-11-30
 
 ### Fixed

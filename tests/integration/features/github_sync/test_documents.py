@@ -4,8 +4,9 @@ import json
 
 import pytest
 
+from issuedeck.features.dashboard.github_jobs import Job
 from issuedeck.features.documents.service import DocumentService
-from issuedeck.features.github_sync.service import import_project
+from issuedeck.features.github_sync.service import fetch_snapshot, import_project
 
 from .fake_github import FakeGitHub
 from .test_service import (  # noqa: F401
@@ -133,3 +134,31 @@ async def test_the_links_between_documents_and_items_travel_too(with_documents, 
 
     assert (imported.documents_added, imported.item_documents_added) == (2, 1)
     assert rows == ["DOC-0001"]
+
+
+@pytest.mark.parametrize("count", [1, 30])
+async def test_the_progress_has_one_row_for_all_documents_however_many_there_are(
+        count, source, tmp_path):  # noqa: F811
+    """IS-0023: the list of steps depends on the types of files, not on their number."""
+    session, registry = source
+    registry.server.data_dir = tmp_path / "source-data"
+    documents = DocumentService(registry.server.data_dir / "documents", registry)
+    for number in range(count):
+        documents.create("p", f"Doc {number}.md", f"# {number}\n")
+    fake = FakeGitHub()
+    await _export((session, registry), fake)
+
+    job = Job(id="j", kind="download", key="")
+    await fetch_snapshot(
+        _settings(fake), "p", tmp_path / "snapshot.zip", environ=ENV,
+        transport=fake.transport, progress=job.step,
+    )
+
+    names = [name for name, _ in job.steps]
+    downloads = [params for name, params in job.steps if name == "downloading"]
+    files = [params["file"] for params in downloads]
+    assert names[:2] == ["connecting", "reading_repo"]
+    assert sum(file.startswith("documents/") for file in files) == 1
+    assert files[0] == "documents.json" and files[1] == f"documents/DOC-{count:04d}.json"
+    assert len(downloads) == len(set(files)) and len(downloads) <= 11
+    assert downloads[-1]["i"] == downloads[-1]["n"] == count + 9  # all files are counted
