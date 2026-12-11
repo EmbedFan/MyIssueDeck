@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.15.8] - 2026-12-11
+
 ### Fixed
 
 - The progress list of the GitHub export, import and project list (IS-0023) no longer has one row for
