@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.15.10] - 2026-12-13
+
 ### Added
 
 - Documents have a priority from 1 to 10000 (IS-0025); a lower number is listed first. The Documents
