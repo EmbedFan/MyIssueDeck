@@ -453,3 +453,33 @@ async def test_deleting_a_project_removes_its_documents_but_the_backup_holds_the
     await engine.dispose()
     assert report.documents_added == 2
     assert MAX_REVISIONS == 50
+
+
+# ------------------------------------------------------------------------------ priority (IS-0025)
+
+
+async def test_import_keeps_the_priority_and_the_guide_kind(tmp_path, world):
+    def change(docs):
+        docs["documents/DOC-0001.json"].update(priority=7, kind="guide")
+        del docs["documents/DOC-0002.json"]["priority"]  # a snapshot of an older version
+
+    report, target = await _import_changed(tmp_path, world, name="prio", change=change)
+
+    assert report.documents_added == 2 and report.warnings == []
+    restored = DocumentService(target.server.data_dir / "documents", target)
+    assert [(d["priority"], d["kind"]) for d in restored.list("p")] == [
+        (7, "guide"), (100, "other")]
+    assert "priority" not in json.loads(
+        (_folder(target) / "DOC-0002.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("priority", [0, 10001, "5", True, None])
+async def test_a_document_with_a_wrong_priority_is_not_imported(tmp_path, world, priority):
+    def change(docs):
+        docs["documents/DOC-0001.json"]["priority"] = priority
+
+    report, target = await _import_changed(tmp_path, world, name="bad", change=change)
+
+    assert report.documents_added == 1 and report.documents_skipped == 1
+    assert "priority" in report.warnings[0]
+    assert not (_folder(target) / "DOC-0001.json").exists()

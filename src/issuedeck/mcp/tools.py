@@ -406,15 +406,18 @@ async def create_document(
     title: str = "",
     replace: bool = False,
     local_id: str | None = None,
+    priority: int | None = None,
 ) -> dict[str, Any]:
     """Store a Markdown document in a project: its text, or one file read from this machine.
 
     Give exactly one of ``body`` (the text) and ``source_path`` (one file; the MCP process
     reads it, so a local folder or a network share works; no folders). ``name`` is free text; it
     defaults to the file name. A binary file is refused. ``kind`` is prompt, description,
-    request, report or other. A name that is already used gives an error, or with
-    ``replace=True`` a new revision of that document. Returns the document with its id
-    (for example DOC-0001).
+    request, report, guide or other; use guide for user guides, usage descriptions and MCP
+    service descriptions. ``priority`` is 1 to 10000, a lower number is listed first; without it
+    a new guide gets 30 and any other new document 100. A name that is already used gives an
+    error, or with ``replace=True`` a new revision of that document. Returns the document with its
+    id (for example DOC-0001).
 
     Link every document you create to the item that owns or references it: give that item as
     ``local_id`` (the result then has ``linked_to``), or call ``link_document`` afterwards.
@@ -435,9 +438,10 @@ async def create_document(
         if not local_id.strip():
             raise InvalidDocument("local_id must name an item", details={"reason": "local_id"})
         await get_client().get_item(project_key, local_id)  # fails before anything is written
-    document = await get_client().create_document(project_key, {
+    document = await get_client().create_document(project_key, _drop_none({
         "name": name, "body": body, "kind": kind, "title": title, "replace": replace,
-    })
+        "priority": priority,
+    }))
     if local_id is None:
         return document
     try:
@@ -498,17 +502,21 @@ async def update_document(
     append_body: str | None = None,
     title: str | None = None,
     kind: str | None = None,
+    priority: int | None = None,
 ) -> dict[str, Any]:
-    """Change a document: append text, or replace its text, title or kind.
+    """Change a document: append text, or replace its text, title, kind or priority.
 
-    ``append_body`` adds text at the end and needs no ``revision``. Replacing (``body``, ``title``
-    or ``kind``) needs the ``revision`` you read; if the document has changed since, the call
-    fails with a conflict that names the current revision, and nothing is written. Every change of
-    the text is a new revision (the last 50 are kept).
+    ``append_body`` adds text at the end and needs no ``revision``. Replacing (``body``, ``title``,
+    ``kind`` or ``priority``) needs the ``revision`` you read; if the document has changed since,
+    the call fails with a conflict that names the current revision, and nothing is written. Every
+    change of the text is a new revision (the last 50 are kept).
+    ``priority`` is 1 to 10000, a lower number is listed first; ``kind`` is prompt, description,
+    request, report, guide or other. Changing only these adds no revision.
     """
     if append_body is not None:
-        if body is not None or title is not None or kind is not None:
-            raise InvalidDocument("append_body cannot be combined with body, title or kind",
+        if any(value is not None for value in (body, title, kind, priority)):
+            raise InvalidDocument(
+                "append_body cannot be combined with body, title, kind or priority",
                                   details={"reason": "mode"})
         return await get_client().append_document(project_key, document_id, append_body)
     if revision is None:
@@ -518,7 +526,8 @@ async def update_document(
         body = (await get_client().get_document(project_key, document_id))["body"]
     return await get_client().replace_document(
         project_key, document_id,
-        _drop_none({"body": body, "revision": revision, "title": title, "kind": kind}),
+        _drop_none({"body": body, "revision": revision, "title": title, "kind": kind,
+                    "priority": priority}),
     )
 
 

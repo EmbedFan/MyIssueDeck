@@ -338,7 +338,7 @@ MESSAGES_HU: dict[str, str] = {
     "nav.documents": "Dokumentumok",
     "documents.title": "Dokumentumok",
     "documents.description": (
-        "A projekt Markdown dokumentumai: promptok, leírások, kérések és jelentések. "
+        "A projekt Markdown dokumentumai: promptok, leírások, kérések, jelentések és útmutatók. "
         "Minden mentés változatként megmarad (az utolsó 50)."
     ),
     "documents.stored": "Tárolva: {names}",
@@ -359,6 +359,10 @@ MESSAGES_HU: dict[str, str] = {
     "documents.kind_request": "Kérés",
     "documents.kind_report": "Jelentés",
     "documents.kind_other": "Egyéb",
+    "documents.kind_guide": "Útmutató",
+    "documents.priority": "Prioritás",
+    "documents.order_by_priority": "Rendezés prioritás szerint",
+    "documents.priority_invalid": "A prioritás 1 és 10000 közötti egész szám lehet.",
     "documents.upload": "Feltöltés",
     "documents.upload_hint": (
         "Bármilyen Markdown fájl; a fájlneve lesz a dokumentum neve. "

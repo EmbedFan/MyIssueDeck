@@ -66,21 +66,27 @@
   {% if not documents %}
     <p class="text-sm text-gray-500 dark:text-gray-400" data-documents-empty>{{ t("documents.empty") }}</p>
   {% else %}
+    <label class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+      <input type="checkbox" id="order-by-priority" checked autocomplete="off"
+             class="rounded border-ledger-line dark:border-ledger-darkLine text-primary-600">
+      {{ t("documents.order_by_priority") }}
+    </label>
     <div class="overflow-x-auto rounded-md border border-ledger-line dark:border-ledger-darkLine bg-white dark:bg-ledger-darkPanel">
       <table class="min-w-full text-sm" data-documents-table>
         <thead class="text-left text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">
           <tr>
             <th class="px-3 py-2">{{ t("documents.name") }}</th>
             <th class="px-3 py-2">{{ t("documents.kind") }}</th>
+            <th class="px-3 py-2">{{ t("documents.priority") }}</th>
             <th class="px-3 py-2">{{ t("documents.updated") }}</th>
             <th class="px-3 py-2">{{ t("documents.revision") }}</th>
             <th class="px-3 py-2">{{ t("documents.size") }}</th>
             <th class="px-3 py-2"></th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-ledger-line dark:divide-ledger-darkLine">
+        <tbody id="documents-rows" class="divide-y divide-ledger-line dark:divide-ledger-darkLine">
           {% for doc in documents %}
-            <tr data-document-id="{{ doc.id }}">
+            <tr data-document-id="{{ doc.id }}" data-priority="{{ doc.priority }}" data-number="{{ doc.id[4:] | int }}">
               <td class="px-3 py-2">
                 <a href="/dashboard/{{ project_key }}/documents/{{ doc.id }}"
                    class="font-medium text-primary-700 dark:text-primary-300 hover:underline">{{ doc.name }}</a>
@@ -92,6 +98,7 @@
                 {% endif %}
               </td>
               <td class="px-3 py-2">{{ t("documents.kind_" ~ doc.kind) }}</td>
+              <td class="px-3 py-2">{{ doc.priority }}</td>
               <td class="px-3 py-2 whitespace-nowrap">{{ doc.updated_at[:16] | replace("T", " ") }}</td>
               <td class="px-3 py-2">r{{ doc.revision }}</td>
               <td class="px-3 py-2 whitespace-nowrap">{{ human_size(doc.size) }}</td>
@@ -139,5 +146,18 @@ function confirmReplace(form) {
   }
   return true;
 }
+
+// The rows come ordered by priority; unchecking the box orders them by document ID (IS-0025).
+(function () {
+  var box = document.getElementById('order-by-priority');
+  if (!box) return;
+  box.addEventListener('change', function () {
+    var body = document.getElementById('documents-rows');
+    Array.prototype.slice.call(body.rows).sort(function (a, b) {
+      var byId = a.dataset.number - b.dataset.number;
+      return box.checked ? (a.dataset.priority - b.dataset.priority) || byId : byId;
+    }).forEach(function (row) { body.appendChild(row); });
+  });
+})();
 </script>
 {% endblock %}

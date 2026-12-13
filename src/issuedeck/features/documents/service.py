@@ -18,7 +18,13 @@ from issuedeck.core.errors import (
 from issuedeck.features.documents.repo import DOCUMENT_ID, DocumentStore
 from issuedeck.features.documents.text import check_body, clean_name
 
-KINDS = ("prompt", "description", "request", "report", "other")
+KINDS = ("prompt", "description", "request", "report", "guide", "other")
+#: A lower priority is listed first (IS-0025). ``guide`` is for user guides, usage descriptions
+#: and MCP service descriptions.
+MIN_PRIORITY = 1
+MAX_PRIORITY = 10_000
+DEFAULT_PRIORITY = 100
+KIND_PRIORITY = {"guide": 30}
 #: Revisions kept per document, the current one included: the oldest are dropped.
 MAX_REVISIONS = 50
 
@@ -50,11 +56,31 @@ def _kind(kind: str | None) -> str | None:
     return kind
 
 
+def is_priority(value: Any) -> bool:
+    return (isinstance(value, int) and not isinstance(value, bool)
+            and MIN_PRIORITY <= value <= MAX_PRIORITY)
+
+
+def priority_of(document: dict[str, Any]) -> int:
+    """The stored priority; a file written before IS-0025 has the default of its kind."""
+    stored = document.get("priority")
+    return KIND_PRIORITY.get(document["kind"], DEFAULT_PRIORITY) if stored is None else stored
+
+
+def _priority(value: int | None) -> int | None:
+    if value is not None and not is_priority(value):
+        raise InvalidDocument(
+            f"the priority must be a whole number from {MIN_PRIORITY} to {MAX_PRIORITY}",
+            details={"reason": "priority"})
+    return value
+
+
 def summary(document: dict[str, Any]) -> dict[str, Any]:
     """The document without its text and history."""
     return {
         "id": document["id"], "name": document["name"], "kind": document["kind"],
         "title": document["title"], "revision": document["revision"],
+        "priority": priority_of(document),
         "sha256": document["sha256"], "size": _size(document["body"]),
         "created_at": document["created_at"], "updated_at": document["updated_at"],
         "actor": document["actor"],
@@ -105,13 +131,15 @@ class DocumentService:
     # ------------------------------------------------------------------ create and read
 
     def create(self, project_key: str, name: str, body: str, *, kind: str = "other",
-               title: str = "", replace: bool = False, actor: str = "api") -> dict[str, Any]:
+               title: str = "", replace: bool = False, priority: int | None = None,
+               actor: str = "api") -> dict[str, Any]:
         """A new document; a name that is used gives DocumentExists, or with ``replace`` a
         new revision of that document."""
         store = self._store(project_key)
         name = clean_name(name)
         body = check_body(body)
         kind = _kind(kind) or "other"
+        priority = _priority(priority)
         with _lock(project_key):
             for document_id in store.ids():
                 current = store.read(document_id)
@@ -126,6 +154,8 @@ class DocumentService:
                     self._new_revision(current, body, actor)
                 current["kind"] = kind if kind != "other" else current["kind"]
                 current["title"] = title or current["title"]
+                if priority is not None:
+                    current["priority"] = priority
                 store.write(current)
                 return current
             number = store.next_id()
@@ -134,6 +164,8 @@ class DocumentService:
             document = {
                 "id": f"DOC-{number:04d}", "name": name, "kind": kind, "title": title,
                 "revision": 1, "body": body, "sha256": _sha(body),
+                "priority": KIND_PRIORITY.get(kind, DEFAULT_PRIORITY) if priority is None
+                else priority,
                 "created_at": now, "updated_at": now, "actor": actor, "revisions": [],
             }
             store.write(document)
@@ -160,12 +192,13 @@ class DocumentService:
     # ------------------------------------------------------------------ change
 
     def replace(self, project_key: str, document_id: str, body: str, *, revision: int,
-                title: str | None = None, kind: str | None = None,
+                title: str | None = None, kind: str | None = None, priority: int | None = None,
                 actor: str = "api") -> dict[str, Any]:
         """Replace the text; ``revision`` must be the one the caller read, else 409."""
         store = self._store(project_key)
         body = check_body(body)
         kind = _kind(kind)
+        priority = _priority(priority)
         with _lock(project_key):
             document = self._load(store, project_key, document_id)
             self._check_revision(document, revision)
@@ -175,6 +208,8 @@ class DocumentService:
                 document["title"] = title
             if kind is not None:
                 document["kind"] = kind
+            if priority is not None:
+                document["priority"] = priority
             store.write(document)
         return document
 

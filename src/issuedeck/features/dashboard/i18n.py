@@ -346,8 +346,8 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "nav.documents": "Documents",
         "documents.title": "Documents",
         "documents.description": (
-            "Markdown documents of this project: prompts, descriptions, requests and "
-            "reports. Every save is kept as a revision (the last 50)."
+            "Markdown documents of this project: prompts, descriptions, requests, "
+            "reports and guides. Every save is kept as a revision (the last 50)."
         ),
         "documents.stored": "Stored: {names}",
         "documents.deleted": "Deleted {name}.",
@@ -367,6 +367,10 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "documents.kind_request": "Request",
         "documents.kind_report": "Report",
         "documents.kind_other": "Other",
+        "documents.kind_guide": "Guide",
+        "documents.priority": "Priority",
+        "documents.order_by_priority": "Order by priority",
+        "documents.priority_invalid": "The priority must be a whole number from 1 to 10000.",
         "documents.upload": "Upload",
         "documents.upload_hint": (
             "Any Markdown file; its file name becomes the document name. "
@@ -1433,7 +1437,7 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "nav.documents": "文档",
         "documents.title": "文档",
         "documents.description": (
-            "本项目的 Markdown 文档：提示词、说明、需求和报告。"
+            "本项目的 Markdown 文档：提示词、说明、需求、报告和指南。"
             "每次保存都会保留为一个修订版本（最近 50 个）。"
         ),
         "documents.stored": "已保存：{names}",
@@ -1449,6 +1453,10 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "documents.kind_request": "需求",
         "documents.kind_report": "报告",
         "documents.kind_other": "其他",
+        "documents.kind_guide": "指南",
+        "documents.priority": "优先级",
+        "documents.order_by_priority": "按优先级排序",
+        "documents.priority_invalid": "优先级必须是 1 到 10000 之间的整数。",
         "documents.upload": "上传",
         "documents.upload_hint": (
             "任何 Markdown 文件；文件名即文档名。不是文本的文件（二进制）会被拒绝。"

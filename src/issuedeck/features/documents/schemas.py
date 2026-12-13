@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictInt
 
 
 class DocumentOut(BaseModel):
@@ -11,6 +11,7 @@ class DocumentOut(BaseModel):
     kind: str
     title: str
     revision: int
+    priority: int
     sha256: str
     size: int
     created_at: str
@@ -32,6 +33,7 @@ class CreateDocumentRequest(BaseModel):
     kind: str = "other"
     title: str = ""
     replace: bool = False  # a name that is used makes a new revision instead of a 409
+    priority: StrictInt | None = None  # the range is checked by the service
 
 
 class ReplaceDocumentRequest(BaseModel):
@@ -39,6 +41,7 @@ class ReplaceDocumentRequest(BaseModel):
     revision: int  # the revision the caller read; a different current one gives 409
     title: str | None = None
     kind: str | None = None
+    priority: StrictInt | None = None
 
 
 class AppendDocumentRequest(BaseModel):

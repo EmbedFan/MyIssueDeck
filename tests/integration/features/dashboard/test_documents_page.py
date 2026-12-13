@@ -325,3 +325,70 @@ async def test_the_page_is_translated(shell, lang, title):
     page = await client.get(PAGE)
 
     assert "<h1" in page.text and title in page.text.split("</h1>")[0]
+
+
+# ------------------------------------------------------------------------------ priority (IS-0025)
+
+
+def _rows(page):
+    return re.findall(r'data-document-id="(DOC-\d+)" data-priority="(\d+)"', page.text)
+
+
+def _stored(server, document_id):
+    path = server.data_dir / "documents" / "example" / f"{document_id}.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+async def _edit(client, **changes):
+    form = {"body": "x", "revision": "1", "title": "", "kind": "other",
+            "priority": "100", "shown_priority": "100", **changes}
+    return await client.post(f"{PAGE}/DOC-0001/edit", data=form)
+
+
+async def test_the_list_opens_ordered_by_priority(shell):
+    client, _app, _server = shell
+    await _upload(client, ("a.md", b"x"))
+    await _upload(client, ("g.md", b"x"), kind="guide")
+    await _upload(client, ("b.md", b"x"))
+
+    page = await client.get(PAGE)
+
+    assert _rows(page) == [("DOC-0002", "30"), ("DOC-0001", "100"), ("DOC-0003", "100")]
+    assert re.search(r'id="order-by-priority" checked', page.text)
+
+
+async def test_the_edit_page_changes_the_priority(shell):
+    client, _app, server = shell
+    await _upload(client, ("a.md", b"x"))
+
+    edit_page = await client.get(f"{PAGE}/DOC-0001/edit")
+    await _edit(client, priority="5")
+
+    assert 'name="shown_priority" value="100"' in edit_page.text
+    assert _stored(server, "DOC-0001")["priority"] == 5
+    assert _stored(server, "DOC-0001")["revision"] == 1
+
+
+async def test_saving_text_does_not_add_a_priority_to_an_older_document(shell):
+    client, _app, server = shell
+    await _upload(client, ("a.md", b"x"))
+    path = server.data_dir / "documents" / "example" / "DOC-0001.json"
+    old = _stored(server, "DOC-0001")
+    del old["priority"]
+    path.write_text(json.dumps(old), encoding="utf-8")
+
+    await _edit(client, body="y")
+
+    assert _stored(server, "DOC-0001")["body"] == "y"
+    assert "priority" not in _stored(server, "DOC-0001")
+
+
+@pytest.mark.parametrize("priority", ["0", "10001", "abc", "1.5", "-3", "9" * 5000])
+async def test_the_edit_page_refuses_a_wrong_priority(shell, priority):
+    client, _app, server = shell
+    await _upload(client, ("a.md", b"x"))
+
+    page = await _edit(client, priority=priority, body="changed")
+
+    assert page.status_code == 422 and "data-document-error" in page.text
+    assert _stored(server, "DOC-0001")["body"] == "x"

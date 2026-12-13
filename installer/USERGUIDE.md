@@ -246,10 +246,10 @@ Do these in order. Stop at the first failure and use section 10.
 | `list_images` | List the SVG images of a project. | `project_key` |
 | `get_image` | One image, with its SVG text if `include_content` is true. | `project_key`, `image_id`, `include_content` |
 | `delete_image` | Delete an image and its links to items. | `project_key`, `image_id` |
-| `create_document` | Store a Markdown document: its text (`body`) or one file (`source_path`). Any name; a binary file is refused. | `project_key`, `name`, `body` or `source_path`, `kind`, `title`, `replace`, `local_id` (links the document to that item) |
+| `create_document` | Store a Markdown document: its text (`body`) or one file (`source_path`). Any name; a binary file is refused. | `project_key`, `name`, `body` or `source_path`, `kind`, `title`, `replace`, `local_id` (links the document to that item), `priority` (1-10000, lower is listed first; default 30 for the kind `guide`, else 100) |
 | `get_document` | One document with its text, or an older revision with `revision`. | `project_key`, `document_id`, `revision` |
 | `list_documents` | List the documents of a project (no text). | `project_key`, `kind`, `name` |
-| `update_document` | Append text (`append_body`), or replace the text, title or kind with the `revision` you read; a stale revision fails with a conflict. | `project_key`, `document_id`, `revision`, `body`, `append_body`, `title`, `kind` |
+| `update_document` | Append text (`append_body`), or replace the text, title, kind or priority with the `revision` you read; a stale revision fails with a conflict. | `project_key`, `document_id`, `revision`, `body`, `append_body`, `title`, `kind`, `priority` |
 | `delete_document` | Delete a document and its revisions. | `project_key`, `document_id` |
 | `list_document_revisions` | The kept revisions of a document (the last 50). | `project_key`, `document_id` |
 | `link_document` | Link a document to an item that owns or references it. | `project_key`, `local_id`, `document_id` |

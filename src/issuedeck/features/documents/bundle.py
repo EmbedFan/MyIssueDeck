@@ -33,7 +33,14 @@ from typing import Any
 
 from issuedeck.core.errors import InvalidDocument
 from issuedeck.features.documents.repo import DOCUMENT_ID, REGISTRY_NAME, DocumentStore, id_number
-from issuedeck.features.documents.service import KINDS, MAX_REVISIONS, _lock
+from issuedeck.features.documents.service import (
+    KINDS,
+    MAX_PRIORITY,
+    MAX_REVISIONS,
+    MIN_PRIORITY,
+    _lock,
+    is_priority,
+)
 from issuedeck.features.documents.text import check_body, clean_name
 
 DOCUMENTS_REGISTRY_FILE = REGISTRY_NAME
@@ -105,6 +112,8 @@ def _checked(raw: Any, file_id: str) -> tuple[dict[str, Any] | None, str]:
         return None, "its kind is unknown"
     if not isinstance(raw.get("title"), str):
         return None, "its title is not text"
+    if "priority" in raw and not is_priority(raw["priority"]):
+        return None, f"its priority is not a number from {MIN_PRIORITY} to {MAX_PRIORITY}"
     if not _is_int(raw.get("revision")):
         return None, "its revision is not a number"
     if not _text(raw.get("body")):
@@ -136,6 +145,8 @@ def _checked(raw: Any, file_id: str) -> tuple[dict[str, Any] | None, str]:
         "id", "name", "kind", "title", "revision", "body", "sha256",
         "created_at", "updated_at", "actor")}
     document["revisions"] = kept
+    if "priority" in raw:  # only then, so a file without one stays byte-identical
+        document["priority"] = raw["priority"]
     return document, ""
 
 

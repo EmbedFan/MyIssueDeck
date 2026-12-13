@@ -13,7 +13,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
-from issuedeck.core.errors import DocumentConflict, IssueDeckError
+from issuedeck.core.errors import DocumentConflict, InvalidDocument, IssueDeckError
 from issuedeck.features.dashboard.helpers import render
 from issuedeck.features.dashboard.image_routes import human_size
 from issuedeck.features.dashboard.routes import _ctx
@@ -42,7 +42,8 @@ def _render(request: Request, project_key: str, template: str, *, status_code: i
 async def _list_page(request: Request, project_key: str, *, status_code: int = 200,
                stored: list[str] | None = None, deleted: str | None = None,
                errors: list[str] | None = None):
-    documents = _service(request).list(project_key)
+    # by priority, the page's default; the list is in ID order and the sort keeps it among equals
+    documents = sorted(_service(request).list(project_key), key=lambda d: d["priority"])
     links, session = link_service(request)
     try:
         linked_counts = await links.counts(project_key)
@@ -130,22 +131,34 @@ async def edit_page(project_key: str, document_id: str, request: Request):
 @router.post("/{project_key}/documents/{document_id}/edit")
 async def edit_submit(project_key: str, document_id: str, request: Request,
                       body: str = Form(""), revision: int = Form(...),
-                      title: str = Form(""), kind: str = Form("other")):
+                      title: str = Form(""), kind: str = Form("other"),
+                      priority: str = Form(""), shown_priority: str = Form("")):
     service = _service(request)
     t = _ctx(request, project_key)["t"]
+    priority = priority.strip()
     try:
+        # only a changed number is stored: saving a text never writes the shown default into an
+        # older document
+        wanted = None
+        if priority and priority != shown_priority.strip():
+            if not (priority.isascii() and priority.isdigit()):
+                raise InvalidDocument(t("documents.priority_invalid"),
+                                      details={"reason": "priority"})
+            wanted = int(priority[:6])
         service.replace(project_key, document_id, body, revision=revision, title=title,
-                        kind=kind, actor=ACTOR)
+                        kind=kind, priority=wanted, actor=ACTOR)
     except DocumentConflict as exc:
         # keep what the user typed; saving again replaces the newer text, knowingly
         current = service.get(project_key, document_id)
         message = t("documents.conflict", name=current["name"], revision=current["revision"])
         return _render(request, project_key, "pages/document_edit.html", status_code=409,
-                       document=detail(current), body=body, conflict=message, error=exc.message)
+                       document=detail(current), body=body, conflict=message, error=exc.message,
+                       typed_priority=priority)
     except IssueDeckError as exc:
         current = service.get(project_key, document_id)
         return _render(request, project_key, "pages/document_edit.html", status_code=422,
-                       document=detail(current), body=body, conflict=None, error=exc.message)
+                       document=detail(current), body=body, conflict=None, error=exc.message,
+                       typed_priority=priority)
     return RedirectResponse(url=f"/dashboard/{project_key}/documents/{document_id}",
                             status_code=303)
 

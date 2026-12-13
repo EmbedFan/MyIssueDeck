@@ -359,6 +359,31 @@ async def test_a_failed_link_names_the_stored_document(mcp, monkeypatch, failure
     assert [d["id"] for d in (await tools.list_documents("example"))["items"]] == ["DOC-0001"]
 
 
+# ------------------------------------------------------------------------------ priority (IS-0025)
+
+
+async def test_the_priority_goes_through_the_tools(mcp):
+    guide = await tools.create_document("example", name="g.md", body="x", kind="guide")
+    other = await tools.create_document("example", name="o.md", body="x", priority=7)
+
+    changed = await tools.update_document("example", guide["id"], revision=1, priority=3)
+
+    assert guide["priority"] == 30 and other["priority"] == 7
+    assert changed["priority"] == 3 and changed["revision"] == 1 and changed["body"] == "x"
+    listed = (await tools.list_documents("example"))["items"]
+    assert [d["priority"] for d in listed] == [3, 7]
+
+
+async def test_the_tools_refuse_a_wrong_priority(mcp):
+    await tools.create_document("example", name="a.md", body="x")
+
+    with pytest.raises(InvalidDocument, match="priority"):
+        await tools.create_document("example", name="b.md", body="x", priority=0)
+    with pytest.raises(InvalidDocument, match="cannot be combined"):
+        await tools.update_document("example", "DOC-0001", append_body="y", priority=5)
+    assert len((await tools.list_documents("example"))["items"]) == 1
+
+
 # ------------------------------------------------------------------------------ delete, history
 
 

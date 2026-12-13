@@ -312,3 +312,66 @@ def test_the_store_refuses_unsafe_keys_and_ids(tmp_path):
     store = DocumentStore(tmp_path, "test")
     with pytest.raises(ValueError):
         store.read("../DOC-0001")
+
+
+# ------------------------------------------------------------------------------ priority (IS-0025)
+
+
+@pytest.mark.parametrize(("kind", "expected"), [("guide", 30), ("other", 100), ("report", 100)])
+def test_a_new_document_gets_the_priority_of_its_kind(service, kind, expected):
+    document = service.create("test", "a.md", "x", kind=kind)
+
+    assert document["priority"] == expected and summary(document)["priority"] == expected
+
+
+@pytest.mark.parametrize("priority", [1, 10_000])
+def test_the_ends_of_the_priority_range_are_accepted(service, priority):
+    assert service.create("test", "a.md", "x", priority=priority)["priority"] == priority
+
+
+@pytest.mark.parametrize("priority", [0, 10_001, True, 1.5, "5"])
+def test_a_wrong_priority_is_refused_and_nothing_is_written(service, priority):
+    with pytest.raises(InvalidDocument, match="priority"):
+        service.create("test", "a.md", "x", priority=priority)
+    assert service.list("test") == []
+
+    service.create("test", "a.md", "x")
+    with pytest.raises(InvalidDocument, match="priority"):
+        service.replace("test", "DOC-0001", "y", revision=1, priority=priority)
+    assert service.get("test", "DOC-0001")["body"] == "x"
+
+
+@pytest.mark.parametrize(("kind", "expected"), [("guide", 30), ("other", 100)])
+def test_an_older_file_is_read_with_the_default_and_not_rewritten(service, tmp_path, kind,
+                                                                  expected):
+    service.create("test", "a.md", "x", kind=kind)
+    path = _folder(tmp_path) / "DOC-0001.json"
+    old = json.loads(path.read_text(encoding="utf-8"))
+    del old["priority"]
+    path.write_text(json.dumps(old), encoding="utf-8")
+    before = path.read_bytes()
+
+    assert service.list("test")[0]["priority"] == expected
+    assert summary(service.get("test", "DOC-0001"))["priority"] == expected
+    assert path.read_bytes() == before
+
+
+def test_a_stored_priority_stays_through_later_changes(service):
+    service.create("test", "a.md", "one", priority=7)
+
+    service.replace("test", "DOC-0001", "two", revision=1, title="T", kind="guide")
+    service.append("test", "DOC-0001", "three")
+    again = service.create("test", "a.md", "four", replace=True)
+    service.restore("test", "DOC-0001", 1)
+
+    assert again["priority"] == 7 and service.get("test", "DOC-0001")["priority"] == 7
+
+
+def test_changing_only_the_priority_adds_no_revision(service):
+    service.create("test", "a.md", "x")
+
+    replaced = service.replace("test", "DOC-0001", "x", revision=1, priority=5)
+    recreated = service.create("test", "a.md", "x", replace=True, priority=6)
+
+    assert replaced["revision"] == 1 and recreated["revision"] == 1
+    assert service.get("test", "DOC-0001")["priority"] == 6

@@ -70,6 +70,7 @@ def content_response(request: Request, document: dict, *, download: bool,
 async def create_document(project_key: str, req: CreateDocumentRequest, request: Request):
     document = _service(request).create(
         project_key, req.name, req.body, kind=req.kind, title=req.title, replace=req.replace,
+        priority=req.priority,
     )
     return detail(document)
 
@@ -90,7 +91,7 @@ async def replace_document(project_key: str, document_id: str, req: ReplaceDocum
                            request: Request):
     document = _service(request).replace(
         project_key, document_id, req.body, revision=req.revision, title=req.title,
-        kind=req.kind,
+        kind=req.kind, priority=req.priority,
     )
     return detail(document)
 

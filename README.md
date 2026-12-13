@@ -576,13 +576,15 @@ where the MCP process runs (a local folder or a network share): the MCP process 
 `.svg` file and uploads it, so the server needs no access to that path. `upload_image_data`
 takes the SVG as base64 or as text. The server refuses anything that is not a safe SVG.
 
-The document tools keep Markdown documents (prompts, descriptions, requests, reports) in a
+The document tools keep Markdown documents (prompts, descriptions, requests, reports, guides) in a
 project. `create_document` takes the text (`body`) or one file (`source_path`, read by the MCP
 process; no folders), with any name; a binary file is refused. `update_document` appends
 (`append_body`) or replaces the text and needs the `revision` you read, so two agents cannot
 overwrite each other; every change is a new revision and the last 50 are kept. A document is
 linked to the items that own or reference it: give `local_id` to `create_document`, or use
 `link_document`; `list_item_documents` and `unlink_document` show and remove the links.
+Every document has a priority from 1 to 10000 (`priority`; a new `guide` gets 30, any other
+document 100). The Documents page of the dashboard lists the lower numbers first.
 
 The MCP process reads `ISSUEDECK_BASE_URL` and `ISSUEDECK_TOKEN`, then talks to
 the REST server over HTTP. It does not access SQLite directly.

@@ -203,3 +203,25 @@ async def test_the_real_application_wires_the_store_and_the_authentication(tmp_p
             assert created.status_code == 201
             assert (server.data_dir / "documents" / "example" / "DOC-0001.json").is_file()
             assert (await c.get(f"{url}/DOC-0001/content", headers=auth)).text == "# Hi\n"
+
+
+# ------------------------------------------------------------------------------ priority (IS-0025)
+
+
+async def test_the_priority_is_set_replaced_and_returned(client):
+    created = await _create(client, kind="guide")
+    assert created["priority"] == 30
+
+    r = await client.put(f"{BASE}/DOC-0001", json={"body": "# A\n", "revision": 1, "priority": 5})
+
+    assert r.json()["priority"] == 5 and r.json()["revision"] == 1
+    assert (await client.get(f"{BASE}/DOC-0001")).json()["priority"] == 5
+    assert (await client.get(BASE)).json()["items"][0]["priority"] == 5
+
+
+@pytest.mark.parametrize("priority", [0, 10001, "5", 1.5, True])
+async def test_a_wrong_priority_is_a_422_and_stores_nothing(client, priority):
+    r = await client.post(BASE, json={"name": "a.md", "body": "x", "priority": priority})
+
+    assert r.status_code == 422, r.text
+    assert (await client.get(BASE)).json()["items"] == []

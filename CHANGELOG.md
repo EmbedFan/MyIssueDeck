@@ -7,6 +7,15 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Added
+
+- Documents have a priority from 1 to 10000 (IS-0025); a lower number is listed first. The Documents
+  page shows it and orders by it; clear *Order by priority* to list by document ID. REST, the MCP
+  tools `create_document` and `update_document` and the edit page set it.
+- A document kind `guide` for user guides, usage descriptions and MCP service descriptions. A new
+  guide gets priority 30, any other new document 100. An older version does not import `guide`
+  documents from a snapshot.
+
 ## [0.15.9] - 2026-12-13
 
 ### Added
