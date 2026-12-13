@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.15.9] - 2026-12-13
+
 ### Added
 
 - Three MCP tools that link documents to items (IS-0024, 32 tools now): `link_document`,
