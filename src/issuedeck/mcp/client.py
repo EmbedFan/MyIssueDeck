@@ -272,6 +272,24 @@ class IssueDeckClient:
     async def delete_document(self, key: str, document_id: str) -> dict[str, Any]:
         return await self._request("DELETE", f"/api/v1/projects/{key}/documents/{document_id}")
 
+    async def list_item_documents(self, key: str, local_id: str) -> dict[str, Any]:
+        return await self._request("GET", f"/api/v1/projects/{key}/items/{local_id}/documents")
+
+    async def link_document(
+        self, key: str, local_id: str, document_id: str,
+    ) -> dict[str, Any]:
+        return await self._request(
+            "POST", f"/api/v1/projects/{key}/items/{local_id}/documents",
+            json={"document_id": document_id},
+        )
+
+    async def unlink_document(
+        self, key: str, local_id: str, document_id: str,
+    ) -> dict[str, Any]:
+        return await self._request(
+            "DELETE", f"/api/v1/projects/{key}/items/{local_id}/documents/{document_id}",
+        )
+
     async def list_document_revisions(self, key: str, document_id: str) -> dict[str, Any]:
         return await self._request(
             "GET", f"/api/v1/projects/{key}/documents/{document_id}/revisions",

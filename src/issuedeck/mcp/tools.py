@@ -6,7 +6,15 @@ import binascii
 from pathlib import Path
 from typing import Any
 
-from issuedeck.core.errors import ImageTooLarge, InvalidDocument, InvalidImage, InvalidSearch
+import httpx
+
+from issuedeck.core.errors import (
+    ImageTooLarge,
+    InvalidDocument,
+    InvalidImage,
+    InvalidSearch,
+    IssueDeckError,
+)
 from issuedeck.features.documents.text import decode_upload
 from issuedeck.mcp.client import get_client
 
@@ -397,6 +405,7 @@ async def create_document(
     kind: str = "other",
     title: str = "",
     replace: bool = False,
+    local_id: str | None = None,
 ) -> dict[str, Any]:
     """Store a Markdown document in a project: its text, or one file read from this machine.
 
@@ -406,6 +415,10 @@ async def create_document(
     request, report or other. A name that is already used gives an error, or with
     ``replace=True`` a new revision of that document. Returns the document with its id
     (for example DOC-0001).
+
+    Link every document you create to the item that owns or references it: give that item as
+    ``local_id`` (the result then has ``linked_to``), or call ``link_document`` afterwards.
+    With an unknown ``local_id`` nothing is stored.
     """
     if (body is None) == (source_path is None):
         raise InvalidDocument("give exactly one of body and source_path",
@@ -418,9 +431,45 @@ async def create_document(
         name = name or path.name
     if not name:
         raise InvalidDocument("a document needs a name", details={"reason": "name"})
-    return await get_client().create_document(project_key, {
+    if local_id is not None:
+        if not local_id.strip():
+            raise InvalidDocument("local_id must name an item", details={"reason": "local_id"})
+        await get_client().get_item(project_key, local_id)  # fails before anything is written
+    document = await get_client().create_document(project_key, {
         "name": name, "body": body, "kind": kind, "title": title, "replace": replace,
     })
+    if local_id is None:
+        return document
+    try:
+        await get_client().link_document(project_key, local_id, document["id"])
+    except (IssueDeckError, httpx.HTTPError) as exc:
+        error = type(exc) if isinstance(exc, IssueDeckError) else IssueDeckError
+        raise error(
+            f"document {document['id']} was stored but is not linked to {local_id} ({exc}); "
+            "link it with link_document, do not create it again",
+            {"document_id": document["id"], "local_id": local_id},
+        ) from exc
+    return {**document, "linked_to": local_id}
+
+
+async def link_document(project_key: str, local_id: str, document_id: str) -> dict[str, Any]:
+    """Link a document of the project to an item that owns or references it.
+
+    Do this for every document you create. Linking twice does nothing. Returns the document
+    without its text.
+    """
+    return await get_client().link_document(project_key, local_id, document_id)
+
+
+async def unlink_document(project_key: str, local_id: str, document_id: str) -> dict[str, Any]:
+    """Remove the link between an item and a document. The document itself is kept."""
+    await get_client().unlink_document(project_key, local_id, document_id)
+    return {"unlinked": document_id, "local_id": local_id}
+
+
+async def list_item_documents(project_key: str, local_id: str) -> dict[str, Any]:
+    """List the documents linked to an item (id, name, kind, title, revision), without text."""
+    return await get_client().list_item_documents(project_key, local_id)
 
 
 async def list_documents(

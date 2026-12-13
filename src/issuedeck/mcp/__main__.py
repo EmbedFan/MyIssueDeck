@@ -37,6 +37,9 @@ for fn in (
     tools.update_document,
     tools.delete_document,
     tools.list_document_revisions,
+    tools.link_document,
+    tools.unlink_document,
+    tools.list_item_documents,
 ):
     mcp_server.tool()(fn)
 

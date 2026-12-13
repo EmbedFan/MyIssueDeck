@@ -37,6 +37,7 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Documents and images
 - Prompts, requests and reports are kept as documents: create_document, get_document, list_documents, update_document, delete_document, list_document_revisions.
+- Link every document you create to the item it belongs to: give local_id to create_document, or use link_document. list_item_documents shows the links of an item, unlink_document removes one.
 - To change a document: get_document first, then update_document with the revision you read. On a conflict, read it again and merge; never overwrite another person's change. To add a line, use update_document with append_body.
 - SVG diagrams are kept with upload_image, list_images, get_image and delete_image. Show an image in an item text with ![name](image:IMG-0001).
 

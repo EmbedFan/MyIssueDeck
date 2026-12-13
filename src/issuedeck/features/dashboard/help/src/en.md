@@ -143,7 +143,7 @@ Claude Code (the command line and the editor extensions) and Claude Desktop can 
 
 ### What Claude can do {#claude-tools}
 
-Claude gets 29 tools from the MCP server:
+Claude gets 32 tools from the MCP server:
 
 | Group | Tools |
 |---|---|
@@ -152,7 +152,7 @@ Claude gets 29 tools from the MCP server:
 | Relationships | `add_relationship`, `remove_relationship` |
 | Work sessions | `start_work_session`, `update_work_session`, `finish_work_session`, `get_work_session`, `list_work_sessions` |
 | Images (SVG) | `upload_image`, `upload_image_data`, `list_images`, `get_image`, `delete_image` |
-| Documents (Markdown) | `create_document`, `get_document`, `list_documents`, `update_document`, `delete_document`, `list_document_revisions` |
+| Documents (Markdown) | `create_document`, `get_document`, `list_documents`, `update_document`, `delete_document`, `list_document_revisions`, `link_document`, `unlink_document`, `list_item_documents` |
 
 ### How Claude should work {#claude-method}
 
@@ -197,6 +197,7 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Documents and images
 - Prompts, requests and reports are kept as documents: create_document, get_document, list_documents, update_document, delete_document, list_document_revisions.
+- Link every document you create to the item it belongs to: give local_id to create_document, or use link_document. list_item_documents shows the links of an item, unlink_document removes one.
 - To change a document: get_document first, then update_document with the revision you read. On a conflict, read it again and merge; never overwrite another person's change. To add a line, use update_document with append_body.
 - SVG diagrams are kept with upload_image, list_images, get_image and delete_image. Show an image in an item text with ![name](image:IMG-0001).
 
@@ -252,7 +253,7 @@ Good to know:
 
 ### What Codex can do {#codex-tools}
 
-Codex gets the same 29 tools as Claude: see [What Claude can do](#claude-tools). It follows the same working method.
+Codex gets the same 32 tools as Claude: see [What Claude can do](#claude-tools). It follows the same working method.
 
 ### Example prompt for Codex {#codex-prompt}
 
@@ -286,6 +287,7 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Documents and images
 - Prompts, requests and reports are kept as documents: create_document, get_document, list_documents, update_document, delete_document, list_document_revisions.
+- Link every document you create to the item it belongs to: give local_id to create_document, or use link_document. list_item_documents shows the links of an item, unlink_document removes one.
 - To change a document: get_document first, then update_document with the revision you read. On a conflict, read it again and merge; never overwrite another person's change. To add a line, use update_document with append_body.
 - SVG diagrams are kept with upload_image, list_images, get_image and delete_image. Show an image in an item text with ![name](image:IMG-0001).
 

@@ -251,7 +251,7 @@
 <li>这些步骤依据各工具的文档，核对日期为 2026-11-27。工具会变化：如果某个命令被拒绝，请查看该工具自己的文档。</li>
 </ul>
 <h3 id="claude-tools">Claude 能做什么</h3>
-<p>Claude 从 MCP 服务器获得 29 个工具：</p>
+<p>Claude 从 MCP 服务器获得 32 个工具：</p>
 <table>
 <thead>
 <tr>
@@ -282,7 +282,7 @@
 </tr>
 <tr>
 <td>文档（Markdown）</td>
-<td><code>create_document</code>, <code>get_document</code>, <code>list_documents</code>, <code>update_document</code>, <code>delete_document</code>, <code>list_document_revisions</code></td>
+<td><code>create_document</code>, <code>get_document</code>, <code>list_documents</code>, <code>update_document</code>, <code>delete_document</code>, <code>list_document_revisions</code>, <code>link_document</code>, <code>unlink_document</code>, <code>list_item_documents</code></td>
 </tr>
 </tbody>
 </table>
@@ -324,6 +324,7 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Documents and images
 - Prompts, requests and reports are kept as documents: create_document, get_document, list_documents, update_document, delete_document, list_document_revisions.
+- Link every document you create to the item it belongs to: give local_id to create_document, or use link_document. list_item_documents shows the links of an item, unlink_document removes one.
 - To change a document: get_document first, then update_document with the revision you read. On a conflict, read it again and merge; never overwrite another person's change. To add a line, use update_document with append_body.
 - SVG diagrams are kept with upload_image, list_images, get_image and delete_image. Show an image in an item text with ![name](image:IMG-0001).
 
@@ -383,7 +384,7 @@ ISSUEDECK_BASE_URL = &quot;http://127.0.0.1:8765&quot;
 <li>这些步骤依据 Codex 的文档，核对日期为 2026-11-27。如果某个命令或键被拒绝，请查看您所用 Codex 版本的文档。</li>
 </ul>
 <h3 id="codex-tools">Codex 能做什么</h3>
-<p>Codex 获得与 Claude 相同的 29 个工具：见<a href="#claude-tools">Claude 能做什么</a>。它遵循相同的工作方式。</p>
+<p>Codex 获得与 Claude 相同的 32 个工具：见<a href="#claude-tools">Claude 能做什么</a>。它遵循相同的工作方式。</p>
 <h3 id="codex-prompt">给 Codex 的示例提示词</h3>
 <p>把这段文字复制到您项目的 <code>AGENTS.md</code> 中（或者在会话开始时粘贴），并把 <code>&lt;project-key&gt;</code> 替换为您项目的键。您可以在仪表盘中项目的地址里找到项目键（<code>/dashboard/&lt;键&gt;</code>），或在 <code>list_projects</code> 工具的返回中找到。无论您用哪种语言与 Codex 交流，它都有效。同样的文字也在 <code>docs/agent-prompts/codex-prompt.md</code> 中。</p>
 <pre><code class="language-text"># MyIssueDeck: how you track work in this project
@@ -413,6 +414,7 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Documents and images
 - Prompts, requests and reports are kept as documents: create_document, get_document, list_documents, update_document, delete_document, list_document_revisions.
+- Link every document you create to the item it belongs to: give local_id to create_document, or use link_document. list_item_documents shows the links of an item, unlink_document removes one.
 - To change a document: get_document first, then update_document with the revision you read. On a conflict, read it again and merge; never overwrite another person's change. To add a line, use update_document with append_body.
 - SVG diagrams are kept with upload_image, list_images, get_image and delete_image. Show an image in an item text with ![name](image:IMG-0001).
 

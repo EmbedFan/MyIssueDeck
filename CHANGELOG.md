@@ -7,6 +7,14 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Added
+
+- Three MCP tools that link documents to items (IS-0024, 32 tools now): `link_document`,
+  `unlink_document` and `list_item_documents`. An agent no longer needs the API token and the REST API
+  for this.
+- `create_document` takes an optional `local_id` and links the new document (or new revision) to that
+  item. With an unknown item nothing is stored.
+
 ## [0.15.8] - 2026-12-11
 
 ### Fixed

@@ -216,10 +216,10 @@ Do these in order. Stop at the first failure and use section 10.
 2. With a token in a variable (do not echo it):
    `curl -s -H "Authorization: Bearer $env:ISSUEDECK_TOKEN" http://127.0.0.1:<port>/api/v1/projects`
    returns the project list. A `401` means the token is wrong or lacks the scope.
-3. In the client, list the MCP tools: 29 tools named as in section 7 should appear.
+3. In the client, list the MCP tools: 32 tools named as in section 7 should appear.
 4. Call `list_projects`, then `get_project_config` for one project key.
 
-## 7. The 29 MCP tools
+## 7. The 32 MCP tools
 
 | Tool | Purpose | Key parameters |
 |---|---|---|
@@ -246,12 +246,15 @@ Do these in order. Stop at the first failure and use section 10.
 | `list_images` | List the SVG images of a project. | `project_key` |
 | `get_image` | One image, with its SVG text if `include_content` is true. | `project_key`, `image_id`, `include_content` |
 | `delete_image` | Delete an image and its links to items. | `project_key`, `image_id` |
-| `create_document` | Store a Markdown document: its text (`body`) or one file (`source_path`). Any name; a binary file is refused. | `project_key`, `name`, `body` or `source_path`, `kind`, `title`, `replace` |
+| `create_document` | Store a Markdown document: its text (`body`) or one file (`source_path`). Any name; a binary file is refused. | `project_key`, `name`, `body` or `source_path`, `kind`, `title`, `replace`, `local_id` (links the document to that item) |
 | `get_document` | One document with its text, or an older revision with `revision`. | `project_key`, `document_id`, `revision` |
 | `list_documents` | List the documents of a project (no text). | `project_key`, `kind`, `name` |
 | `update_document` | Append text (`append_body`), or replace the text, title or kind with the `revision` you read; a stale revision fails with a conflict. | `project_key`, `document_id`, `revision`, `body`, `append_body`, `title`, `kind` |
 | `delete_document` | Delete a document and its revisions. | `project_key`, `document_id` |
 | `list_document_revisions` | The kept revisions of a document (the last 50). | `project_key`, `document_id` |
+| `link_document` | Link a document to an item that owns or references it. | `project_key`, `local_id`, `document_id` |
+| `unlink_document` | Remove that link; the document is kept. | `project_key`, `local_id`, `document_id` |
+| `list_item_documents` | The documents linked to an item (no text). | `project_key`, `local_id` |
 
 `list_items` custom-field filters use `FIELD=VALUE`, `FIELD>=VALUE` and `FIELD:missing`.
 
@@ -323,7 +326,7 @@ Be honest in the notes: say what was tested and what was not.
 > sure the server answers at `/readyz`, starting it with `issuedeck serve --config server.toml`
 > from that folder if needed. Register a stdio MCP server named `issuedeck` that runs
 > `<python> -m issuedeck.mcp` with `ISSUEDECK_BASE_URL` and `ISSUEDECK_TOKEN` set. Restart the
-> client, list the tools (there should be 29), and call `list_projects`. Report what you changed
+> client, list the tools (there should be 32), and call `list_projects`. Report what you changed
 > and what you could not verify.
 
 ## 12. Teach the AI how to work with this tracker

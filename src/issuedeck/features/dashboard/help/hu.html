@@ -251,7 +251,7 @@
 <li>Ezek a lépések az eszközök dokumentációját követik, 2026-11-27-én ellenőrizve. Az eszközök változnak: ha egy parancsot elutasít, nézze meg az eszköz saját dokumentációját.</li>
 </ul>
 <h3 id="claude-tools">Mit tud a Claude</h3>
-<p>A Claude 29 eszközt kap az MCP-kiszolgálótól:</p>
+<p>A Claude 32 eszközt kap az MCP-kiszolgálótól:</p>
 <table>
 <thead>
 <tr>
@@ -282,7 +282,7 @@
 </tr>
 <tr>
 <td>Dokumentumok (Markdown)</td>
-<td><code>create_document</code>, <code>get_document</code>, <code>list_documents</code>, <code>update_document</code>, <code>delete_document</code>, <code>list_document_revisions</code></td>
+<td><code>create_document</code>, <code>get_document</code>, <code>list_documents</code>, <code>update_document</code>, <code>delete_document</code>, <code>list_document_revisions</code>, <code>link_document</code>, <code>unlink_document</code>, <code>list_item_documents</code></td>
 </tr>
 </tbody>
 </table>
@@ -324,6 +324,7 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Documents and images
 - Prompts, requests and reports are kept as documents: create_document, get_document, list_documents, update_document, delete_document, list_document_revisions.
+- Link every document you create to the item it belongs to: give local_id to create_document, or use link_document. list_item_documents shows the links of an item, unlink_document removes one.
 - To change a document: get_document first, then update_document with the revision you read. On a conflict, read it again and merge; never overwrite another person's change. To add a line, use update_document with append_body.
 - SVG diagrams are kept with upload_image, list_images, get_image and delete_image. Show an image in an item text with ![name](image:IMG-0001).
 
@@ -383,7 +384,7 @@ ISSUEDECK_BASE_URL = &quot;http://127.0.0.1:8765&quot;
 <li>Ezek a lépések a Codex dokumentációját követik, 2026-11-27-én ellenőrizve. Ha egy parancsot vagy kulcsot elutasít, nézze meg a saját Codex-verziója dokumentációját.</li>
 </ul>
 <h3 id="codex-tools">Mit tud a Codex</h3>
-<p>A Codex ugyanazt a 29 eszközt kapja, mint a Claude: lásd <a href="#claude-tools">Mit tud a Claude</a>. Ugyanazt a munkamódszert követi.</p>
+<p>A Codex ugyanazt a 32 eszközt kapja, mint a Claude: lásd <a href="#claude-tools">Mit tud a Claude</a>. Ugyanazt a munkamódszert követi.</p>
 <h3 id="codex-prompt">Példa prompt a Codexhez</h3>
 <p>Másolja ezt a szöveget a projektje <code>AGENTS.md</code> fájljába (vagy illessze be a munkamenet elején), és a <code>&lt;project-key&gt;</code> helyére írja a projektje kulcsát. A kulcsot a projekt címében találja az irányítópulton (<code>/dashboard/&lt;kulcs&gt;</code>), vagy a <code>list_projects</code> eszköz válaszában. Bármilyen nyelven működik, amelyen a Codexszel beszél. Ugyanez a szöveg a <code>docs/agent-prompts/codex-prompt.md</code> fájlban is megvan.</p>
 <pre><code class="language-text"># MyIssueDeck: how you track work in this project
@@ -413,6 +414,7 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Documents and images
 - Prompts, requests and reports are kept as documents: create_document, get_document, list_documents, update_document, delete_document, list_document_revisions.
+- Link every document you create to the item it belongs to: give local_id to create_document, or use link_document. list_item_documents shows the links of an item, unlink_document removes one.
 - To change a document: get_document first, then update_document with the revision you read. On a conflict, read it again and merge; never overwrite another person's change. To add a line, use update_document with append_body.
 - SVG diagrams are kept with upload_image, list_images, get_image and delete_image. Show an image in an item text with ![name](image:IMG-0001).
 

@@ -143,7 +143,7 @@ Claude Code（命令行和编辑器扩展）和 Claude Desktop 都可以通过 M
 
 ### Claude 能做什么 {#claude-tools}
 
-Claude 从 MCP 服务器获得 29 个工具：
+Claude 从 MCP 服务器获得 32 个工具：
 
 | 分组 | 工具 |
 |---|---|
@@ -152,7 +152,7 @@ Claude 从 MCP 服务器获得 29 个工具：
 | 关联 | `add_relationship`, `remove_relationship` |
 | 工作会话 | `start_work_session`, `update_work_session`, `finish_work_session`, `get_work_session`, `list_work_sessions` |
 | 图片（SVG） | `upload_image`, `upload_image_data`, `list_images`, `get_image`, `delete_image` |
-| 文档（Markdown） | `create_document`, `get_document`, `list_documents`, `update_document`, `delete_document`, `list_document_revisions` |
+| 文档（Markdown） | `create_document`, `get_document`, `list_documents`, `update_document`, `delete_document`, `list_document_revisions`, `link_document`, `unlink_document`, `list_item_documents` |
 
 ### Claude 应该如何工作 {#claude-method}
 
@@ -197,6 +197,7 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Documents and images
 - Prompts, requests and reports are kept as documents: create_document, get_document, list_documents, update_document, delete_document, list_document_revisions.
+- Link every document you create to the item it belongs to: give local_id to create_document, or use link_document. list_item_documents shows the links of an item, unlink_document removes one.
 - To change a document: get_document first, then update_document with the revision you read. On a conflict, read it again and merge; never overwrite another person's change. To add a line, use update_document with append_body.
 - SVG diagrams are kept with upload_image, list_images, get_image and delete_image. Show an image in an item text with ![name](image:IMG-0001).
 
@@ -252,7 +253,7 @@ Codex（命令行客户端及其 IDE 扩展）可以通过同一个 MCP 服务�
 
 ### Codex 能做什么 {#codex-tools}
 
-Codex 获得与 Claude 相同的 29 个工具：见[Claude 能做什么](#claude-tools)。它遵循相同的工作方式。
+Codex 获得与 Claude 相同的 32 个工具：见[Claude 能做什么](#claude-tools)。它遵循相同的工作方式。
 
 ### 给 Codex 的示例提示词 {#codex-prompt}
 
@@ -286,6 +287,7 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Documents and images
 - Prompts, requests and reports are kept as documents: create_document, get_document, list_documents, update_document, delete_document, list_document_revisions.
+- Link every document you create to the item it belongs to: give local_id to create_document, or use link_document. list_item_documents shows the links of an item, unlink_document removes one.
 - To change a document: get_document first, then update_document with the revision you read. On a conflict, read it again and merge; never overwrite another person's change. To add a line, use update_document with append_body.
 - SVG diagrams are kept with upload_image, list_images, get_image and delete_image. Show an image in an item text with ![name](image:IMG-0001).
 

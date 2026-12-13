@@ -143,7 +143,7 @@ A Claude Code (a parancssor és a szerkesztőbővítmények) és a Claude Deskto
 
 ### Mit tud a Claude {#claude-tools}
 
-A Claude 29 eszközt kap az MCP-kiszolgálótól:
+A Claude 32 eszközt kap az MCP-kiszolgálótól:
 
 | Csoport | Eszközök |
 |---|---|
@@ -152,7 +152,7 @@ A Claude 29 eszközt kap az MCP-kiszolgálótól:
 | Kapcsolatok | `add_relationship`, `remove_relationship` |
 | Munkamenetek | `start_work_session`, `update_work_session`, `finish_work_session`, `get_work_session`, `list_work_sessions` |
 | Képek (SVG) | `upload_image`, `upload_image_data`, `list_images`, `get_image`, `delete_image` |
-| Dokumentumok (Markdown) | `create_document`, `get_document`, `list_documents`, `update_document`, `delete_document`, `list_document_revisions` |
+| Dokumentumok (Markdown) | `create_document`, `get_document`, `list_documents`, `update_document`, `delete_document`, `list_document_revisions`, `link_document`, `unlink_document`, `list_item_documents` |
 
 ### Hogyan dolgozzon a Claude {#claude-method}
 
@@ -197,6 +197,7 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Documents and images
 - Prompts, requests and reports are kept as documents: create_document, get_document, list_documents, update_document, delete_document, list_document_revisions.
+- Link every document you create to the item it belongs to: give local_id to create_document, or use link_document. list_item_documents shows the links of an item, unlink_document removes one.
 - To change a document: get_document first, then update_document with the revision you read. On a conflict, read it again and merge; never overwrite another person's change. To add a line, use update_document with append_body.
 - SVG diagrams are kept with upload_image, list_images, get_image and delete_image. Show an image in an item text with ![name](image:IMG-0001).
 
@@ -252,7 +253,7 @@ Jó tudni:
 
 ### Mit tud a Codex {#codex-tools}
 
-A Codex ugyanazt a 29 eszközt kapja, mint a Claude: lásd [Mit tud a Claude](#claude-tools). Ugyanazt a munkamódszert követi.
+A Codex ugyanazt a 32 eszközt kapja, mint a Claude: lásd [Mit tud a Claude](#claude-tools). Ugyanazt a munkamódszert követi.
 
 ### Példa prompt a Codexhez {#codex-prompt}
 
@@ -286,6 +287,7 @@ The status changes at the moment the event happens, never afterwards.
 
 ## Documents and images
 - Prompts, requests and reports are kept as documents: create_document, get_document, list_documents, update_document, delete_document, list_document_revisions.
+- Link every document you create to the item it belongs to: give local_id to create_document, or use link_document. list_item_documents shows the links of an item, unlink_document removes one.
 - To change a document: get_document first, then update_document with the revision you read. On a conflict, read it again and merge; never overwrite another person's change. To add a line, use update_document with append_body.
 - SVG diagrams are kept with upload_image, list_images, get_image and delete_image. Show an image in an item text with ![name](image:IMG-0001).
 

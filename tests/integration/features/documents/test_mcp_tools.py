@@ -11,6 +11,8 @@ from issuedeck.core.errors import (
     DocumentExists,
     DocumentNotFound,
     InvalidDocument,
+    IssueDeckError,
+    ItemNotFound,
     Unauthorized,
 )
 from issuedeck.mcp import tools
@@ -209,6 +211,154 @@ async def test_update_document_refuses_unclear_calls(mcp):
         await tools.update_document("example", "DOC-0099", append_body="z")
 
 
+# ------------------------------------------------------------------------------ links (IS-0024)
+
+
+async def _item(title="An item"):
+    return (await tools.create_item("example", "feature", title))["local_id"]
+
+
+async def _linked_ids(local_id):
+    return [d["id"] for d in (await tools.list_item_documents("example", local_id))["items"]]
+
+
+async def _link_events(local_id):
+    events = (await tools.get_item("example", local_id))["events"]
+    return [e for e in events if e["event_type"] == "document_linked"]
+
+
+async def test_a_document_is_linked_listed_and_unlinked(mcp):
+    item = await _item()
+    await tools.create_document("example", name="a.md", body="x")
+
+    linked = await tools.link_document("example", item, "DOC-0001")
+    listed = (await tools.list_item_documents("example", item))["items"]
+
+    assert linked["id"] == "DOC-0001" and "body" not in linked
+    assert [d["id"] for d in listed] == ["DOC-0001"] and "body" not in listed[0]
+    assert await tools.unlink_document("example", item, "DOC-0001") == {
+        "unlinked": "DOC-0001", "local_id": item,
+    }
+    assert await _linked_ids(item) == []
+
+
+async def test_linking_twice_makes_one_link_and_one_event(mcp):
+    item = await _item()
+    await tools.create_document("example", name="a.md", body="x")
+
+    await tools.link_document("example", item, "DOC-0001")
+    await tools.link_document("example", item, "DOC-0001")
+
+    assert await _linked_ids(item) == ["DOC-0001"]
+    assert len(await _link_events(item)) == 1
+
+
+async def test_the_link_tools_report_what_is_unknown(mcp):
+    item = await _item()
+    await tools.create_document("example", name="a.md", body="x")
+
+    with pytest.raises(ItemNotFound):
+        await tools.link_document("example", "FEAT-9999", "DOC-0001")
+    with pytest.raises(ItemNotFound):
+        await tools.list_item_documents("example", "FEAT-9999")
+    with pytest.raises(DocumentNotFound):
+        await tools.link_document("example", item, "DOC-0099")
+    with pytest.raises(DocumentNotFound, match="not linked"):
+        await tools.unlink_document("example", item, "DOC-0001")
+
+
+async def test_create_document_links_it_to_the_item(mcp):
+    _server, _app, tmp_path = mcp
+    item = await _item()
+    source = tmp_path / "plan.md"
+    source.write_text("# Plan", encoding="utf-8")
+
+    first = await tools.create_document("example", name="a.md", body="x", local_id=item)
+    second = await tools.create_document("example", source_path=str(source), local_id=item)
+
+    assert first["linked_to"] == item and second["linked_to"] == item
+    assert await _linked_ids(item) == [first["id"], second["id"]]
+
+
+async def test_create_document_without_an_item_links_nothing(mcp):
+    item = await _item()
+
+    document = await tools.create_document("example", name="a.md", body="x")
+
+    assert "linked_to" not in document
+    assert await _linked_ids(item) == []
+
+
+@pytest.mark.parametrize("unknown", ["FEAT-9999", "deleted"])
+async def test_create_document_for_an_unknown_item_stores_nothing(mcp, unknown):
+    if unknown == "deleted":
+        unknown = await _item()
+        await tools.delete_item("example", unknown)
+
+    with pytest.raises(ItemNotFound):
+        await tools.create_document("example", name="a.md", body="x", local_id=unknown)
+
+    assert (await tools.list_documents("example"))["items"] == []
+
+
+async def test_create_document_refuses_an_empty_item_id(mcp):
+    with pytest.raises(InvalidDocument, match="local_id"):
+        await tools.create_document("example", name="a.md", body="x", local_id=" ")
+
+    assert (await tools.list_documents("example"))["items"] == []
+
+
+async def test_an_unknown_item_does_not_change_an_existing_document(mcp):
+    await tools.create_document("example", name="a.md", body="one")
+
+    with pytest.raises(ItemNotFound):
+        await tools.create_document("example", name="a.md", body="two", replace=True,
+                                    local_id="FEAT-9999")
+
+    document = await tools.get_document("example", "DOC-0001")
+    assert document["body"] == "one" and document["revision"] == 1
+
+
+async def test_a_new_revision_keeps_one_link(mcp):
+    item = await _item()
+    await tools.create_document("example", name="a.md", body="one", local_id=item)
+
+    again = await tools.create_document("example", name="a.md", body="two", replace=True,
+                                        local_id=item)
+
+    assert again["revision"] == 2 and again["linked_to"] == item
+    assert await _linked_ids(item) == ["DOC-0001"]
+    assert len(await _link_events(item)) == 1
+
+
+async def test_a_used_name_is_not_linked(mcp):
+    item = await _item()
+    await tools.create_document("example", name="a.md", body="one")
+
+    with pytest.raises(DocumentExists):
+        await tools.create_document("example", name="a.md", body="two", local_id=item)
+
+    assert await _linked_ids(item) == []
+
+
+@pytest.mark.parametrize(("failure", "raised"), [
+    (ItemNotFound("gone"), ItemNotFound),
+    (httpx.ConnectError("no server"), IssueDeckError),
+])
+async def test_a_failed_link_names_the_stored_document(mcp, monkeypatch, failure, raised):
+    item = await _item()
+
+    async def fail(*_args):
+        raise failure
+
+    monkeypatch.setattr(tools.get_client(), "link_document", fail)
+
+    with pytest.raises(raised, match="DOC-0001 was stored but is not linked"):
+        await tools.create_document("example", name="a.md", body="x", local_id=item)
+
+    assert [d["id"] for d in (await tools.list_documents("example"))["items"]] == ["DOC-0001"]
+
+
 # ------------------------------------------------------------------------------ delete, history
 
 
@@ -246,4 +396,5 @@ async def test_the_document_tools_are_registered_in_the_mcp_server():
     names = set(found) if isinstance(found, dict) else {tool.name for tool in found}
 
     assert {"create_document", "get_document", "list_documents", "update_document",
-            "delete_document", "list_document_revisions"} <= names
+            "delete_document", "list_document_revisions", "link_document", "unlink_document",
+            "list_item_documents"} <= names

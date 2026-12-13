@@ -22,7 +22,7 @@ CODEX_ANCHORS = ("codex", "codex-connect", "codex-tools", "codex-prompt", "codex
 #: names that look like tool names but are arguments of a tool
 ARGUMENTS = {"append_body"}
 TOOL_LIKE = re.compile(
-    r"\b(?:list|get|create|update|delete|start|finish|ship|append|add|remove|search|bulk|upload)"
+    r"\b(?:list|get|create|update|delete|start|finish|ship|append|add|remove|search|bulk|upload|link|unlink)"
     r"_[a-z_]+\b"
 )
 
