@@ -42,7 +42,7 @@
         </form>
         {% endif %}
       {% else %}
-        <a href="/dashboard/{{ project_key }}/documents/{{ document.id }}/edit"
+        <a href="/dashboard/{{ project_key }}/documents/{{ document.id }}/edit" target="_blank" rel="noopener"
            class="px-3 py-2 rounded-md bg-primary-600 text-white hover:bg-primary-700">{{ t("documents.edit") }}</a>
         <a href="/dashboard/{{ project_key }}/documents/{{ document.id }}/history"
            class="px-3 py-2 rounded-md border border-ledger-line dark:border-ledger-darkLine text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">{{ t("documents.history") }}</a>

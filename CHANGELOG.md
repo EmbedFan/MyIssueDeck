@@ -7,6 +7,20 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Added
+
+- An internal document editor (FEAT-0016). *New document* on the Documents page and on an item page,
+  and *Edit* on the Documents page, the document page and the item page, open the editor in a new
+  browser window. A document made on the Documents page has no item link; one made on an item page is
+  linked to that item when it is first saved.
+- The editor has a formatting toolbar (style combo, bold, italic, strikethrough, inline code, lists,
+  quote, code block, link, rule, undo, redo) and edits the title, kind and priority too.
+- Ctrl-S (Cmd-S) saves in creation and edit mode without leaving the editor, like on the item pages.
+  The first save creates the document once; the page then continues as its editor.
+- If the document was changed meanwhile (another window, or an AI through MCP), a save is refused
+  with a message and the editor offers to load the newer text or to keep yours. A name that is already
+  used is never replaced from the editor.
+
 ## [0.15.10] - 2026-12-13
 
 ### Added

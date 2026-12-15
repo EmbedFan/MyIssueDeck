@@ -591,6 +591,8 @@
                 <a href="/dashboard/{{ project_key }}/documents/{{ doc.id }}" data-open-linked-document="{{ doc.id }}"
                    class="px-2 py-1 text-xs rounded-md border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">{{ t("documents.open") }}</a>
                 {% if not item.deleted_at %}
+                <a href="/dashboard/{{ project_key }}/documents/{{ doc.id }}/edit" target="_blank" rel="noopener" data-edit-linked-document="{{ doc.id }}"
+                   class="px-2 py-1 text-xs rounded-md border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">{{ t("documents.edit") }}</a>
                 <form method="post" data-keep-scroll action="/dashboard/{{ project_key }}/items/{{ item.local_id }}/documents/{{ doc.id }}/unlink">
                   <button type="submit"
                           class="px-2 py-1 text-xs rounded-md border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">
@@ -607,7 +609,10 @@
       {% endif %}
 
       {% if not item.deleted_at %}
-      <div class="pt-3 border-t border-gray-100 dark:border-gray-800">
+      <div class="pt-3 border-t border-gray-100 dark:border-gray-800 space-y-3">
+        {# FEAT-0016: a new document, in its own window, linked to this item when it is saved #}
+        <a href="/dashboard/{{ project_key }}/documents/new?item={{ item.local_id | urlencode }}" target="_blank" rel="noopener" data-new-item-document
+           class="inline-flex px-3 py-1.5 text-sm rounded-md bg-primary-600 text-white hover:bg-primary-700">{{ t("documents.new") }}</a>
         {% if unlinked_documents %}
           <form method="post" data-keep-scroll action="/dashboard/{{ project_key }}/items/{{ item.local_id }}/documents"
                 class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">

@@ -55,6 +55,10 @@ class ItemDocumentService:
             created_at=_iso_now(),
         )
 
+    async def ensure_item(self, project_key: str, local_id: str) -> None:
+        """Raise ItemNotFound when the project has no such item (the editor checks it early)."""
+        await self._item(project_key, local_id)
+
     async def link(self, project_key: str, local_id: str, document_id: str,
                    actor: str = "api") -> dict[str, Any]:
         item = await self._item(project_key, local_id)

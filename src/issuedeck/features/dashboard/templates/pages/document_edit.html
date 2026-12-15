@@ -1,15 +1,44 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t("documents.edit") }} {{ document.name }} - IssueDeck{% endblock %}
+
+{% block title %}{% if mode == "create" %}{{ t("documents.new") }}{% else %}{{ t("documents.edit") }} {{ document.name }}{% endif %} - IssueDeck{% endblock %}
 
 {% block content %}
-<div class="space-y-6 max-w-5xl">
-  <a href="/dashboard/{{ project_key }}/documents/{{ document.id }}"
+{% set field_class = "w-full px-3 py-2 rounded-lg text-sm bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100" %}
+{% set tool_class = "px-2 py-1 min-w-[2rem] rounded text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-40 disabled:hover:bg-transparent" %}
+{# FEAT-0016: one editor for a new and for an existing document. It opens in its own window and
+   saves in the background (Ctrl-S / Cmd-S, the Save button). The Alpine component is in
+   static/js/doc_editor.js; it gets its settings and texts here. Single-quoted attribute:
+   tojson escapes ' but not ", so a double-quoted one would end at the first quote in the text. #}
+<div class="space-y-6 max-w-5xl"
+     x-data='docEditor({{ {
+       "mode": mode,
+       "projectKey": project_key,
+       "documentId": document.id,
+       "name": document.name,
+       "revision": document.revision,
+       "body": body,
+       "error": error if (error and not conflict) else "",
+       "createUrl": "/dashboard/" ~ project_key ~ "/documents/new",
+       "editUrl": "/dashboard/" ~ project_key ~ "/documents/__ID__/edit",
+       "messages": {
+         "saved": t("form.saved"),
+         "failed": t("form.save_failed"),
+         "linkFailed": t("documents.link_failed"),
+       },
+     } | tojson }})'
+     @keydown.ctrl.s.window.prevent="save()"
+     @keydown.meta.s.window.prevent="save()">
+  <a href="{% if mode == 'create' %}/dashboard/{{ project_key }}/documents{% else %}/dashboard/{{ project_key }}/documents/{{ document.id }}{% endif %}"
+     x-bind:href="mode === 'create' ? '/dashboard/{{ project_key }}/documents' : '/dashboard/{{ project_key }}/documents/' + documentId"
      class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-    &larr; {{ document.name }}
+    &larr;
+    <span x-show="mode === 'create'" {% if mode != 'create' %}x-cloak{% endif %}>{{ t("documents.back") }}</span>
+    <span x-show="mode !== 'create'" {% if mode == 'create' %}x-cloak{% endif %} x-text="docName">{{ document.name }}</span>
   </a>
   <h1 class="text-2xl font-display font-bold text-gray-900 dark:text-gray-100 break-words">
-    {{ t("documents.edit") }}: {{ document.name }}
+    <span x-show="mode === 'create'" {% if mode != 'create' %}x-cloak{% endif %}>{{ t("documents.new") }}</span>
+    <span x-show="mode !== 'create'" {% if mode == 'create' %}x-cloak{% endif %}>{{ t("documents.edit") }}: <span x-text="docName">{{ document.name }}</span></span>
   </h1>
 
   {% if conflict %}
@@ -25,33 +54,49 @@
          class="rounded-md border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950 px-4 py-3 text-sm text-red-800 dark:text-red-200">{{ error }}</div>
   {% endif %}
 
-  {# Single-quoted attribute: tojson escapes ' but not ", so a double-quoted attribute would end
-     at the first quote in the text. #}
-  <form method="post" action="/dashboard/{{ project_key }}/documents/{{ document.id }}/edit"
-        x-data='{
-          previewMode: false,
-          bodyText: {{ body | tojson }},
-          get renderedBody() {
-            if (typeof window.renderMarkdown === "function" && this.bodyText) {
-              return window.renderMarkdown(this.bodyText, {{ project_key | tojson }});
-            }
-            return "";
-          }
-        }'
+  {# The document was changed meanwhile (another window, or the AI through MCP): never overwritten silently #}
+  <div x-show="conflict" x-cloak role="alert" data-document-conflict-live
+       class="rounded-md border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950 px-4 py-3 text-sm text-red-800 dark:text-red-200 space-y-2">
+    <p x-text="conflict && conflict.message"></p>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" @click="reloadNewer()" data-conflict-reload
+              class="px-3 py-1.5 rounded-md text-sm font-medium bg-white dark:bg-gray-800 border border-red-300 dark:border-red-700 hover:bg-red-100 dark:hover:bg-red-900">{{ t("documents.conflict_reload") }}</button>
+      <button type="button" @click="keepMine()" data-conflict-keep
+              class="px-3 py-1.5 rounded-md text-sm font-medium bg-red-600 text-white hover:bg-red-700">{{ t("documents.conflict_keep") }}</button>
+    </div>
+  </div>
+  <div x-show="pageError && !conflict" x-cloak role="alert" data-document-error-live
+       class="rounded-md border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950 px-4 py-3 text-sm text-red-800 dark:text-red-200"
+       x-text="pageError"></div>
+
+  <form x-ref="form" method="post"
+        action="{% if mode == 'create' %}/dashboard/{{ project_key }}/documents/new{% else %}/dashboard/{{ project_key }}/documents/{{ document.id }}/edit{% endif %}"
+        @submit.prevent="save()"
         class="space-y-4">
     {# the revision that is current now: a save based on an older one gets a 409 #}
     <input type="hidden" name="revision" value="{{ document.revision }}">
+    {% if mode == "create" and item %}<input type="hidden" name="item" value="{{ item }}">{% endif %}
+
+    {% if mode == "create" %}
+      <div x-show="mode === 'create'">
+        <label for="doc-name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{{ t("documents.name") }} <span class="text-red-500">*</span></label>
+        <input type="text" id="doc-name" name="name" value="{{ document.name }}" required maxlength="200"
+               placeholder="{{ t('documents.name_placeholder') }}" x-bind:disabled="mode !== 'create'"
+               class="{{ field_class }}">
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("documents.name_hint") }}
+          {% if item %}{{ t("documents.will_link", item=item) }}{% endif %}</p>
+      </div>
+    {% endif %}
 
     <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem_8rem]">
       <div>
         <label for="doc-title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{{ t("documents.title_label") }}</label>
         <input type="text" id="doc-title" name="title" value="{{ document.title }}"
-               class="w-full px-3 py-2 rounded-lg text-sm bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100">
+               class="{{ field_class }}">
       </div>
       <div>
         <label for="doc-kind" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{{ t("documents.kind") }}</label>
-        <select id="doc-kind" name="kind"
-                class="w-full px-3 py-2 rounded-lg text-sm bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100">
+        <select id="doc-kind" name="kind" class="{{ field_class }}">
           {% for key in kinds %}
             <option value="{{ key }}" {% if key == document.kind %}selected{% endif %}>{{ t("documents.kind_" ~ key) }}</option>
           {% endfor %}
@@ -61,7 +106,7 @@
         <label for="doc-priority" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{{ t("documents.priority") }}</label>
         <input type="number" id="doc-priority" name="priority" min="1" max="10000" step="1"
                value="{{ typed_priority or document.priority }}"
-               class="w-full px-3 py-2 rounded-lg text-sm bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100">
+               class="{{ field_class }}">
         <input type="hidden" name="shown_priority" value="{{ document.priority }}">
       </div>
     </div>
@@ -75,8 +120,48 @@
                 :class="previewMode ? 'border-b-2 border-primary-600 text-primary-700 dark:text-primary-300' : 'text-gray-500'"
                 class="px-4 py-2 text-sm font-medium -mb-px">{{ t("common.preview") }}</button>
       </div>
+
+      {# Formatting toolbar: each button inserts or toggles Markdown at the selection #}
+      <div role="toolbar" aria-label="{{ t('editor.toolbar') }}" data-editor-toolbar
+           class="flex flex-wrap items-center gap-1 px-2 py-1.5 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+        <select @change="style($event)" :disabled="previewMode" aria-label="{{ t('editor.style') }}" data-tool="style"
+                class="px-2 py-1 rounded text-sm bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 disabled:opacity-40">
+          <option value="">{{ t("editor.style") }}</option>
+          <option value="p">{{ t("editor.paragraph") }}</option>
+          <option value="h1">{{ t("editor.heading") }} 1</option>
+          <option value="h2">{{ t("editor.heading") }} 2</option>
+          <option value="h3">{{ t("editor.heading") }} 3</option>
+        </select>
+        <button type="button" @click="tool('bold')" :disabled="previewMode" data-tool="bold"
+                title="{{ t('editor.bold') }}" aria-label="{{ t('editor.bold') }}" class="{{ tool_class }} font-bold">B</button>
+        <button type="button" @click="tool('italic')" :disabled="previewMode" data-tool="italic"
+                title="{{ t('editor.italic') }}" aria-label="{{ t('editor.italic') }}" class="{{ tool_class }} italic">I</button>
+        <button type="button" @click="tool('strike')" :disabled="previewMode" data-tool="strike"
+                title="{{ t('editor.strike') }}" aria-label="{{ t('editor.strike') }}" class="{{ tool_class }} line-through">S</button>
+        <button type="button" @click="tool('code')" :disabled="previewMode" data-tool="code"
+                title="{{ t('editor.code') }}" aria-label="{{ t('editor.code') }}" class="{{ tool_class }} font-mono">&lt;/&gt;</button>
+        <span class="mx-1 h-5 w-px bg-gray-300 dark:bg-gray-600" aria-hidden="true"></span>
+        <button type="button" @click="tool('bullet')" :disabled="previewMode" data-tool="bullet"
+                title="{{ t('editor.bullet') }}" aria-label="{{ t('editor.bullet') }}" class="{{ tool_class }}">&bull; &ndash;</button>
+        <button type="button" @click="tool('number')" :disabled="previewMode" data-tool="number"
+                title="{{ t('editor.number') }}" aria-label="{{ t('editor.number') }}" class="{{ tool_class }}">1.</button>
+        <button type="button" @click="tool('quote')" :disabled="previewMode" data-tool="quote"
+                title="{{ t('editor.quote') }}" aria-label="{{ t('editor.quote') }}" class="{{ tool_class }}">&rdquo;</button>
+        <button type="button" @click="tool('codeblock')" :disabled="previewMode" data-tool="codeblock"
+                title="{{ t('editor.codeblock') }}" aria-label="{{ t('editor.codeblock') }}" class="{{ tool_class }} font-mono">{&nbsp;}</button>
+        <button type="button" @click="tool('link')" :disabled="previewMode" data-tool="link"
+                title="{{ t('editor.link') }}" aria-label="{{ t('editor.link') }}" class="{{ tool_class }} underline">{{ t("editor.link_short") }}</button>
+        <button type="button" @click="tool('rule')" :disabled="previewMode" data-tool="rule"
+                title="{{ t('editor.rule') }}" aria-label="{{ t('editor.rule') }}" class="{{ tool_class }}">&mdash;</button>
+        <span class="mx-1 h-5 w-px bg-gray-300 dark:bg-gray-600" aria-hidden="true"></span>
+        <button type="button" @click="undo()" :disabled="previewMode" data-tool="undo"
+                title="{{ t('editor.undo') }}" aria-label="{{ t('editor.undo') }}" class="{{ tool_class }}">&#8630;</button>
+        <button type="button" @click="redo()" :disabled="previewMode" data-tool="redo"
+                title="{{ t('editor.redo') }}" aria-label="{{ t('editor.redo') }}" class="{{ tool_class }}">&#8631;</button>
+      </div>
+
       <div x-show="!previewMode">
-        <textarea name="body" rows="24" x-model="bodyText" aria-label="{{ t('documents.write') }}"
+        <textarea name="body" rows="24" x-ref="body" x-model="bodyText" aria-label="{{ t('documents.write') }}"
                   class="w-full px-4 py-3 text-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 border-0 focus:ring-0 resize-y font-mono"></textarea>
       </div>
       <div x-show="previewMode" x-cloak class="px-4 py-3 min-h-[18rem] bg-white dark:bg-gray-900">
@@ -87,14 +172,23 @@
       </div>
     </div>
 
-    <p class="text-xs text-gray-500 dark:text-gray-400">{{ t("documents.revisions_kept") }}</p>
+    <p class="text-xs text-gray-500 dark:text-gray-400">{{ t("documents.revisions_kept") }} {{ t("editor.save_hint") }}</p>
+
+    <div x-show="saveMsg" x-cloak role="status" aria-live="polite" data-save-status
+         class="fixed bottom-4 right-4 z-50 px-4 py-2 rounded-lg text-sm text-white shadow-lg"
+         :class="saveOk ? 'bg-green-600' : 'bg-red-600'" x-text="saveMsg"></div>
 
     <div class="flex items-center justify-end gap-3">
-      <a href="/dashboard/{{ project_key }}/documents/{{ document.id }}"
-         class="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">{{ t("common.cancel") }}</a>
-      <button type="submit"
-              class="px-5 py-2 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 shadow-sm">{{ t("common.save") }}</button>
+      <a href="{% if mode == 'create' %}/dashboard/{{ project_key }}/documents{% else %}/dashboard/{{ project_key }}/documents/{{ document.id }}{% endif %}"
+         x-bind:href="mode === 'create' ? '/dashboard/{{ project_key }}/documents' : '/dashboard/{{ project_key }}/documents/' + documentId"
+         class="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">{{ t("editor.close") }}</a>
+      <button type="submit" :disabled="saving"
+              class="px-5 py-2 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 shadow-sm disabled:opacity-60">{{ t("common.save") }}</button>
     </div>
   </form>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/dashboard/static/js/doc_editor.js?v={{ app_version }}"></script>
 {% endblock %}

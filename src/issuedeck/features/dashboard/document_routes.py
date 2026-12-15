@@ -11,7 +11,7 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from fastapi import APIRouter, Form, Request, UploadFile
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from issuedeck.core.errors import DocumentConflict, InvalidDocument, IssueDeckError
 from issuedeck.features.dashboard.helpers import render
@@ -91,6 +91,91 @@ async def upload_documents(project_key: str, request: Request,
                             stored=stored, errors=errors)
 
 
+def _wants_json(request: Request) -> bool:
+    """The editor saves in the background (Ctrl-S) and asks for a JSON answer."""
+    return request.headers.get("x-requested-with") == "fetch"
+
+
+def _parse_priority(t, priority: str, shown_priority: str) -> int | None:
+    """Only a changed number is stored: saving a text never writes the shown default into an
+    older document."""
+    priority = priority.strip()
+    if not priority or priority == shown_priority.strip():
+        return None
+    if not (priority.isascii() and priority.isdigit()):
+        raise InvalidDocument(t("documents.priority_invalid"), details={"reason": "priority"})
+    return int(priority[:6])
+
+
+def _error_json(exc: IssueDeckError, **extra) -> JSONResponse:
+    return JSONResponse(
+        {"ok": False, "error": {"code": exc.code, "message": exc.message}, **extra},
+        status_code=exc.http_status,
+    )
+
+
+def _new_document_stub(**given) -> dict:
+    stub = {"id": "", "name": "", "title": "", "kind": "other", "priority": "",
+            "revision": 0}
+    return {**stub, **given}
+
+
+@router.get("/{project_key}/documents/new")
+async def new_page(project_key: str, request: Request, item: str = ""):
+    """The editor in creation mode, in its own window. ``item`` (optional) links the new
+    document to that item when it is first saved."""
+    item = item.strip()
+    if item:
+        links, session = link_service(request)
+        try:
+            await links.ensure_item(project_key, item)
+        finally:
+            await session.close()
+    return _render(request, project_key, "pages/document_edit.html", mode="create",
+                   document=_new_document_stub(), body="", conflict=None, error=None,
+                   item=item)
+
+
+@router.post("/{project_key}/documents/new")
+async def new_submit(project_key: str, request: Request, name: str = Form(""),
+                     body: str = Form(""), title: str = Form(""), kind: str = Form("other"),
+                     priority: str = Form(""), item: str = Form("")):
+    service = _service(request)
+    t = _ctx(request, project_key)["t"]
+    item = item.strip()
+    typed = _new_document_stub(name=name, title=title, kind=kind, priority=priority.strip())
+    try:
+        wanted = _parse_priority(t, priority, "")
+        links, session = link_service(request)
+        try:
+            if item:
+                await links.ensure_item(project_key, item)  # before anything is stored
+            # replace=False always: the editor never overwrites a document of the same name
+            document = service.create(project_key, name, body, kind=kind, title=title,
+                                      priority=wanted, actor=ACTOR)
+            link_error = None
+            if item:
+                try:
+                    await links.link(project_key, item, document["id"], actor=ACTOR)
+                except IssueDeckError as exc:  # the document exists: never create it twice
+                    link_error = exc.message
+        finally:
+            await session.close()
+    except IssueDeckError as exc:
+        if _wants_json(request):
+            return _error_json(exc)
+        return _render(request, project_key, "pages/document_edit.html", mode="create",
+                       status_code=exc.http_status, document=typed, body=body, conflict=None,
+                       error=exc.message, item=item)
+    if _wants_json(request):
+        return JSONResponse({"ok": True, "id": document["id"], "name": document["name"],
+                             "revision": document["revision"],
+                             "priority": document["priority"], "linked_to": item or None,
+                             "link_error": link_error})
+    return RedirectResponse(url=f"/dashboard/{project_key}/documents/{document['id']}/edit",
+                            status_code=303)
+
+
 @router.get("/{project_key}/documents/{document_id}")
 async def document_page(project_key: str, document_id: str, request: Request):
     document = _service(request).get(project_key, document_id)
@@ -124,8 +209,9 @@ async def history_page(project_key: str, document_id: str, request: Request):
 @router.get("/{project_key}/documents/{document_id}/edit")
 async def edit_page(project_key: str, document_id: str, request: Request):
     document = _service(request).get(project_key, document_id)
-    return _render(request, project_key, "pages/document_edit.html", document=detail(document),
-                   body=document["body"], conflict=None, error=None)
+    return _render(request, project_key, "pages/document_edit.html", mode="edit",
+                   document=detail(document), body=document["body"], conflict=None, error=None,
+                   item="")
 
 
 @router.post("/{project_key}/documents/{document_id}/edit")
@@ -137,28 +223,34 @@ async def edit_submit(project_key: str, document_id: str, request: Request,
     t = _ctx(request, project_key)["t"]
     priority = priority.strip()
     try:
-        # only a changed number is stored: saving a text never writes the shown default into an
-        # older document
-        wanted = None
-        if priority and priority != shown_priority.strip():
-            if not (priority.isascii() and priority.isdigit()):
-                raise InvalidDocument(t("documents.priority_invalid"),
-                                      details={"reason": "priority"})
-            wanted = int(priority[:6])
-        service.replace(project_key, document_id, body, revision=revision, title=title,
-                        kind=kind, priority=wanted, actor=ACTOR)
+        wanted = _parse_priority(t, priority, shown_priority)
+        saved = service.replace(project_key, document_id, body, revision=revision, title=title,
+                                kind=kind, priority=wanted, actor=ACTOR)
     except DocumentConflict as exc:
         # keep what the user typed; saving again replaces the newer text, knowingly
         current = service.get(project_key, document_id)
         message = t("documents.conflict", name=current["name"], revision=current["revision"])
+        if _wants_json(request):
+            return JSONResponse(
+                {"ok": False, "conflict": True, "message": message,
+                 "error": {"code": exc.code, "message": exc.message},
+                 "revision": current["revision"], "body": current["body"],
+                 "title": current["title"], "kind": current["kind"],
+                 "priority": current["priority"]},
+                status_code=409)
         return _render(request, project_key, "pages/document_edit.html", status_code=409,
-                       document=detail(current), body=body, conflict=message, error=exc.message,
-                       typed_priority=priority)
+                       mode="edit", document=detail(current), body=body, conflict=message,
+                       error=exc.message, typed_priority=priority, item="")
     except IssueDeckError as exc:
+        if _wants_json(request):
+            return _error_json(exc)
         current = service.get(project_key, document_id)
         return _render(request, project_key, "pages/document_edit.html", status_code=422,
-                       document=detail(current), body=body, conflict=None, error=exc.message,
-                       typed_priority=priority)
+                       mode="edit", document=detail(current), body=body, conflict=None,
+                       error=exc.message, typed_priority=priority, item="")
+    if _wants_json(request):
+        return JSONResponse({"ok": True, "id": document_id, "revision": saved["revision"],
+                             "priority": saved["priority"]})
     return RedirectResponse(url=f"/dashboard/{project_key}/documents/{document_id}",
                             status_code=303)
 

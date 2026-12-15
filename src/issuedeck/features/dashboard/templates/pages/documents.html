@@ -4,13 +4,18 @@
 
 {% block content %}
 <div class="space-y-6 max-w-6xl">
-  <div>
-    <h1 class="text-2xl font-display font-bold text-gray-900 dark:text-gray-100">
-      {{ t("documents.title") }}
-    </h1>
-    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-      {{ t("documents.description") }}
-    </p>
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-display font-bold text-gray-900 dark:text-gray-100">
+        {{ t("documents.title") }}
+      </h1>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+        {{ t("documents.description") }}
+      </p>
+    </div>
+    {# FEAT-0016: the editor opens in its own window; a document made here has no item link #}
+    <a href="/dashboard/{{ project_key }}/documents/new" target="_blank" rel="noopener" data-new-document
+       class="px-4 py-2 rounded-md text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 transition-colors">{{ t("documents.new") }}</a>
   </div>
 
   {% if stored %}
@@ -104,7 +109,7 @@
               <td class="px-3 py-2 whitespace-nowrap">{{ human_size(doc.size) }}</td>
               <td class="px-3 py-2">
                 <div class="flex flex-wrap items-center gap-2 justify-end">
-                  <a href="/dashboard/{{ project_key }}/documents/{{ doc.id }}/edit"
+                  <a href="/dashboard/{{ project_key }}/documents/{{ doc.id }}/edit" target="_blank" rel="noopener"
                      class="px-2 py-1 rounded-md border border-ledger-line dark:border-ledger-darkLine text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">{{ t("documents.edit") }}</a>
                   <a href="/dashboard/{{ project_key }}/documents/{{ doc.id }}/file?download=true"
                      class="px-2 py-1 rounded-md border border-ledger-line dark:border-ledger-darkLine text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">{{ t("documents.download") }}</a>
