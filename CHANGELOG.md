@@ -7,6 +7,8 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.15.11] - 2026-12-15
+
 ### Added
 
 - An internal document editor (FEAT-0016). *New document* on the Documents page and on an item page,
